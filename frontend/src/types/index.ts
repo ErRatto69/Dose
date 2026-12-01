@@ -529,3 +529,84 @@ export interface NotificationsPage {
     pageNumber: number;
     pageSize: number;
 }
+
+// ==========================================
+// Party Mode & Live Bar
+// ==========================================
+export type PartyStatus = 'Scheduled' | 'Active' | 'Closed';
+export type PartyRole = 'Guest' | 'Bartender' | 'Host';
+export type PartyParticipantStatus = 'Invited' | 'Joined' | 'Left' | 'Removed';
+
+export interface PartySummary {
+    id: string;
+    name: string;
+    description?: string | null;
+    status: PartyStatus;
+    hostUserId: string;
+    hostUsername: string;
+    myRole: PartyRole;
+    myStatus: PartyParticipantStatus;
+    joinedParticipantsCount: number;
+    maxParticipants: number;
+    scheduledStartUtc?: string | null;
+    startedAtUtc?: string | null;
+    closedAtUtc?: string | null;
+    lastActivityAtUtc: string;
+}
+
+export interface PartyParticipant {
+    userId: string;
+    username: string;
+    role: PartyRole;
+    status: PartyParticipantStatus;
+    shareSafetyStatusWithBartender: boolean;
+    joinedAtUtc?: string | null;
+}
+
+export interface PartyFeaturedDrink {
+    drinkId: string;
+    name: string;
+    description: string;
+    glassType?: string | null;
+    imageUrl?: string | null;
+    cachedTotalVolumeCl: number;
+    cachedAbv: number;
+    cachedBottleScore: number;
+    estimatedKcal: number;
+    isPartyExclusive: boolean;
+    displayOrder: number;
+    curatedNote?: string | null;
+}
+
+export interface PartyDetail {
+    id: string;
+    name: string;
+    description?: string | null;
+    status: PartyStatus;
+    inviteCode?: string | null;
+    hostUserId: string;
+    hostUsername: string;
+    myRole: PartyRole;
+    myStatus: PartyParticipantStatus;
+    shareSafetyStatusWithBartender: boolean;
+    maxParticipants: number;
+    scheduledStartUtc?: string | null;
+    startedAtUtc?: string | null;
+    closedAtUtc?: string | null;
+    lastActivityAtUtc: string;
+    participants: PartyParticipant[];
+    featuredMenu: PartyFeaturedDrink[];
+    partyDrinks: DrinkCatalogItem[];
+}
+
+export interface CreatePartyRequest {
+    name: string;
+    description?: string;
+    scheduledStartUtc?: string | null;
+    maxParticipants?: number;
+}
+
+export interface FeaturedMenuItemInput {
+    drinkId: string;
+    curatedNote?: string | null;
+}

@@ -101,7 +101,7 @@ public class CabinetEndpoints : IEndpoint
 
             var publishedDrinks = await context.Drinks
                 .AsNoTracking()
-                .Where(d => d.IsPublished)
+                .Where(d => d.IsPublished && d.PartyId == null)
                 .Include(d => d.DrinkIngredients)
                     .ThenInclude(di => di.Ingredient)
                 .ToListAsync(ct);

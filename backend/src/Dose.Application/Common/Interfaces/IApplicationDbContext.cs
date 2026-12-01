@@ -19,6 +19,9 @@ public interface IApplicationDbContext
     DbSet<UserAchievement> UserAchievements { get; }
     DbSet<Friendship> Friendships { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<Party> Parties { get; }
+    DbSet<PartyParticipant> PartyParticipants { get; }
+    DbSet<PartyFeaturedDrink> PartyFeaturedDrinks { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

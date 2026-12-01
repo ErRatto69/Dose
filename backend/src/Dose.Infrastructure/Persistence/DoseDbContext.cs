@@ -21,6 +21,9 @@ public class DoseDbContext(DbContextOptions<DoseDbContext> options)
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Party> Parties => Set<Party>();
+    public DbSet<PartyParticipant> PartyParticipants => Set<PartyParticipant>();
+    public DbSet<PartyFeaturedDrink> PartyFeaturedDrinks => Set<PartyFeaturedDrink>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

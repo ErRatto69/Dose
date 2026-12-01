@@ -23,4 +23,9 @@ export const queryKeys = {
         list: (page: number, unreadOnly = false) =>
             ['notifications', 'list', { page, unreadOnly }] as const,
     },
+    parties: {
+        all: () => ['parties'] as const,
+        list: () => ['parties', 'list'] as const,
+        detail: (partyId: string) => ['parties', 'detail', partyId] as const,
+    },
 };

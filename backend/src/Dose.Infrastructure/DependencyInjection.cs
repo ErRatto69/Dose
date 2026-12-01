@@ -1,4 +1,5 @@
 using Dose.Application.Common.Interfaces;
+using Dose.Application.Common.Options;
 using Dose.Infrastructure.BackgroundJobs;
 using Dose.Infrastructure.Persistence;
 using Dose.Infrastructure.Persistence.Seeding;
@@ -57,8 +58,11 @@ public static class DependencyInjection
         // Seeder
         services.AddScoped<DatabaseSeeder>();
 
-        // Background Workers
+        // Background Workers & Party Services
+        services.Configure<PartyLimitsOptions>(configuration.GetSection(PartyLimitsOptions.SectionName));
+        services.AddScoped<IPartyCleanupService, PartyCleanupService>();
         services.AddHostedService<LeaderboardMonthlyResetWorker>();
+        services.AddHostedService<PartyLifecycleWorker>();
 
         return services;
     }

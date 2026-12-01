@@ -50,6 +50,20 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
             queryClient.invalidateQueries({ queryKey: queryKeys.friends.all() });
         });
 
+        connection.on('PartyUpdated', (partyId: string) => {
+            queryClient.invalidateQueries({ queryKey: queryKeys.parties.list() });
+            if (partyId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.detail(partyId) });
+            }
+        });
+
+        connection.on('PartyClosed', (partyId: string) => {
+            queryClient.invalidateQueries({ queryKey: queryKeys.parties.list() });
+            if (partyId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.detail(partyId) });
+            }
+        });
+
         connection.onreconnecting(() => {
             if (!isDisposed) setStatus('reconnecting');
         });

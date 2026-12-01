@@ -21,4 +21,18 @@ public class SignalRLiveNotificationPublisher(IHubContext<LiveHub, ILiveHubClien
             .Group(LiveHub.UserGroup(userId))
             .FriendshipUpdated(friendshipId, status);
     }
+
+    public Task PublishPartyUpdatedAsync(Guid partyId, string status, CancellationToken ct = default)
+    {
+        return hubContext.Clients
+            .Group(LiveHub.PartyGroup(partyId))
+            .PartyUpdated(partyId, status);
+    }
+
+    public Task PublishPartyClosedAsync(Guid partyId, string reason, CancellationToken ct = default)
+    {
+        return hubContext.Clients
+            .Group(LiveHub.PartyGroup(partyId))
+            .PartyClosed(partyId, reason);
+    }
 }

@@ -14,7 +14,15 @@ public class DrinkConfiguration : IEntityTypeConfiguration<Drink>
         builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
 
         builder.HasIndex(x => x.Name)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("\"PartyId\" IS NULL");
+
+        builder.HasIndex(x => new { x.PartyId, x.Name })
+            .IsUnique()
+            .HasFilter("\"PartyId\" IS NOT NULL");
+
+        builder.HasIndex(x => x.PartyId)
+            .HasFilter("\"PartyId\" IS NOT NULL");
 
         builder.HasIndex(x => x.Name, "IX_drinks_name_trgm")
             .HasMethod("gin")
@@ -45,5 +53,10 @@ public class DrinkConfiguration : IEntityTypeConfiguration<Drink>
             .WithMany()
             .HasForeignKey(x => x.CreatedByUserId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(x => x.Party)
+            .WithMany(p => p.PartyDrinks)
+            .HasForeignKey(x => x.PartyId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

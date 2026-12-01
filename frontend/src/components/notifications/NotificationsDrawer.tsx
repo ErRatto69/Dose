@@ -69,6 +69,26 @@ export const NotificationsDrawer: React.FC = () => {
         if (item.type === 'FriendRequestReceived' || item.type === 'FriendRequestAccepted') {
             close();
             navigate('/friends');
+            return;
+        }
+
+        if (
+            item.type === 'PartyInviteReceived' ||
+            item.type === 'PartyBartenderAssigned' ||
+            item.type === 'PartyBartenderRevoked' ||
+            item.type === 'PartyClosed'
+        ) {
+            close();
+            try {
+                const payload = item.payloadJson ? (JSON.parse(item.payloadJson) as { partyId?: string }) : null;
+                if (payload?.partyId) {
+                    navigate(`/parties/${payload.partyId}`);
+                    return;
+                }
+            } catch {
+                // Fallback to parties hub
+            }
+            navigate('/parties');
         }
     };
 

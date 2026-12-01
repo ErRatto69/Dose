@@ -102,6 +102,9 @@ namespace Dose.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<Guid?>("PartyId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("PreparationStepsJson")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -116,7 +119,15 @@ namespace Dose.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"PartyId\" IS NULL");
+
+                    b.HasIndex("PartyId")
+                        .HasFilter("\"PartyId\" IS NOT NULL");
+
+                    b.HasIndex("PartyId", "Name")
+                        .IsUnique()
+                        .HasFilter("\"PartyId\" IS NOT NULL");
 
                     b.HasIndex(new[] { "Name" }, "IX_drinks_name_trgm");
 
@@ -437,6 +448,161 @@ namespace Dose.Infrastructure.Persistence.Migrations
                     b.HasIndex("RecipientUserId", "IsRead", "CreatedAt");
 
                     b.ToTable("notifications", (string)null);
+                });
+
+            modelBuilder.Entity("Dose.Domain.Entities.Party", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<Guid>("HostUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("InviteCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("LastActivityAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MaxParticipants")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("ScheduledStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique();
+
+                    b.HasIndex("HostUserId", "Status");
+
+                    b.HasIndex("Status", "LastActivityAtUtc");
+
+                    b.HasIndex("Status", "ScheduledStartUtc");
+
+                    b.ToTable("parties", (string)null);
+                });
+
+            modelBuilder.Entity("Dose.Domain.Entities.PartyFeaturedDrink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("AddedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CuratedNote")
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)");
+
+                    b.Property<short>("DisplayOrder")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid>("DrinkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PartyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DrinkId");
+
+                    b.HasIndex("PartyId", "DisplayOrder");
+
+                    b.HasIndex("PartyId", "DrinkId")
+                        .IsUnique();
+
+                    b.ToTable("party_featured_drinks", (string)null);
+                });
+
+            modelBuilder.Entity("Dose.Domain.Entities.PartyParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LeftAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PartyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("ShareSafetyStatusWithBartender")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartyId", "UserId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("party_participants", (string)null);
                 });
 
             modelBuilder.Entity("Dose.Domain.Entities.RankingTier", b =>
@@ -777,7 +943,14 @@ namespace Dose.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Dose.Domain.Entities.Party", "Party")
+                        .WithMany("PartyDrinks")
+                        .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CreatedByUser");
+
+                    b.Navigation("Party");
                 });
 
             modelBuilder.Entity("Dose.Domain.Entities.DrinkIngredient", b =>
@@ -881,6 +1054,55 @@ namespace Dose.Infrastructure.Persistence.Migrations
                     b.Navigation("RecipientUser");
                 });
 
+            modelBuilder.Entity("Dose.Domain.Entities.Party", b =>
+                {
+                    b.HasOne("Dose.Domain.Entities.User", "HostUser")
+                        .WithMany()
+                        .HasForeignKey("HostUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("HostUser");
+                });
+
+            modelBuilder.Entity("Dose.Domain.Entities.PartyFeaturedDrink", b =>
+                {
+                    b.HasOne("Dose.Domain.Entities.Drink", "Drink")
+                        .WithMany()
+                        .HasForeignKey("DrinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dose.Domain.Entities.Party", "Party")
+                        .WithMany("FeaturedDrinks")
+                        .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Drink");
+
+                    b.Navigation("Party");
+                });
+
+            modelBuilder.Entity("Dose.Domain.Entities.PartyParticipant", b =>
+                {
+                    b.HasOne("Dose.Domain.Entities.Party", "Party")
+                        .WithMany("Participants")
+                        .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dose.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Party");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Dose.Domain.Entities.Review", b =>
                 {
                     b.HasOne("Dose.Domain.Entities.Drink", "Drink")
@@ -941,6 +1163,15 @@ namespace Dose.Infrastructure.Persistence.Migrations
                     b.Navigation("CabinetUsers");
 
                     b.Navigation("DrinkIngredients");
+                });
+
+            modelBuilder.Entity("Dose.Domain.Entities.Party", b =>
+                {
+                    b.Navigation("FeaturedDrinks");
+
+                    b.Navigation("Participants");
+
+                    b.Navigation("PartyDrinks");
                 });
 
             modelBuilder.Entity("Dose.Domain.Entities.User", b =>

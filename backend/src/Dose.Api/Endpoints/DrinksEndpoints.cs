@@ -56,7 +56,7 @@ public class DrinksEndpoints : IEndpoint
 
             var query = context.Drinks
                 .AsNoTracking()
-                .Where(d => d.IsPublished);
+                .Where(d => d.IsPublished && d.PartyId == null);
 
             if (!string.IsNullOrWhiteSpace(glassType))
             {

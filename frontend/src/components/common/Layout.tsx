@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { bacApi } from '@/api/bac.api';
 import { usersApi } from '@/api/users.api';
 import { notificationsApi } from '@/api/notifications.api';
+import { partiesApi } from '@/api/parties.api';
 import { queryKeys } from '@/api/queryKeys';
 import { SafetyBanner } from '@/components/safety/SafetyBanner';
 import { QuickCustomDrinkModal } from '@/components/drink/QuickCustomDrinkModal';
@@ -27,6 +28,7 @@ import {
     Droplets,
     ChevronRight,
     Bell,
+    PartyPopper,
 } from 'lucide-react';
 
 const PRIMARY_NAV = [
@@ -98,6 +100,15 @@ export const Layout: React.FC = () => {
         enabled: !!user,
     });
     const unreadNotificationsCount = unreadNotificationsData?.unreadCount ?? 0;
+
+    const { data: myParties = [] } = useQuery({
+        queryKey: queryKeys.parties.list(),
+        queryFn: partiesApi.getParties,
+        enabled: !!user,
+    });
+    const activeJoinedParty = myParties.find(
+        (p) => p.status === 'Active' && p.myStatus === 'Joined'
+    );
 
     const { data: bacData } = useQuery({
         queryKey: queryKeys.bac.me(),
@@ -187,6 +198,19 @@ export const Layout: React.FC = () => {
                             <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>Friends</span>
                         </NavLink>
+                        <NavLink
+                            to="/parties"
+                            className={({ isActive }) =>
+                                `min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 dose-press ${
+                                    isActive
+                                        ? 'bg-red-600/15 text-red-300 border border-red-500/35'
+                                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] border border-transparent'
+                                }`
+                            }
+                        >
+                            <PartyPopper className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span>Parties</span>
+                        </NavLink>
                     </nav>
 
                     {hasAdminAccess && (
@@ -274,8 +298,28 @@ export const Layout: React.FC = () => {
                             )}
                         </div>
 
-                        {/* Right: Friends (Mobile) + Notifications + Host Sheet (Mobile) + Water + Quick Pour Pill */}
+                        {/* Right: Active Party Pill + Parties/Friends (Mobile) + Notifications + Host Sheet (Mobile) + Water + Quick Pour Pill */}
                         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            {activeJoinedParty ? (
+                                <Link
+                                    to={`/parties/${activeJoinedParty.id}`}
+                                    aria-label={`Jump to live party ${activeJoinedParty.name}`}
+                                    className="min-h-[38px] px-2.5 sm:px-3 rounded-full bg-red-600/15 hover:bg-red-600/25 border border-red-500/40 text-red-300 text-xs font-bold inline-flex items-center gap-1.5 dose-press"
+                                >
+                                    <PartyPopper className="w-3.5 h-3.5 text-red-400 shrink-0" aria-hidden="true" />
+                                    <span className="hidden sm:inline max-w-[110px] truncate">{activeJoinedParty.name}</span>
+                                    <span className="sm:hidden">Party</span>
+                                </Link>
+                            ) : (
+                                <Link
+                                    to="/parties"
+                                    aria-label="Parties"
+                                    className="md:hidden w-10 h-10 rounded-full bg-[#111114] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center dose-press"
+                                >
+                                    <PartyPopper className="w-4 h-4" aria-hidden="true" />
+                                </Link>
+                            )}
+
                             <Link
                                 to="/friends"
                                 aria-label="Friends"

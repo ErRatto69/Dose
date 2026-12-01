@@ -24,6 +24,9 @@ public class Drink : BaseEntity
     public Guid? CreatedByUserId { get; private set; }
     public virtual User? CreatedByUser { get; private set; }
 
+    public Guid? PartyId { get; private set; }
+    public virtual Party? Party { get; private set; }
+
     public virtual ICollection<DrinkIngredient> DrinkIngredients { get; private set; } = new List<DrinkIngredient>();
     public virtual ICollection<Review> Reviews { get; private set; } = new List<Review>();
     public virtual ICollection<DrinkLog> DrinkLogs { get; private set; } = new List<DrinkLog>();
@@ -41,10 +44,16 @@ public class Drink : BaseEntity
         string? glassType = null,
         string? imageUrl = null,
         Guid? createdByUserId = null,
-        bool isLockedByCreator = false)
+        bool isLockedByCreator = false,
+        Guid? partyId = null)
     {
         UpdateDetails(name, description, preparationStepsJson, glassType, imageUrl, isLockedByCreator);
         CreatedByUserId = createdByUserId;
+        PartyId = partyId;
+        if (partyId.HasValue)
+        {
+            IsPublished = false;
+        }
     }
 
     public void UpdateDetails(
