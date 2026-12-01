@@ -1,3 +1,4 @@
+using Dose.Api.Services;
 using Dose.Application.Common.Interfaces;
 using Dose.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,8 @@ namespace Dose.Api.Hubs;
 [Authorize(Policy = "RequireAuthenticatedDrinker")]
 public class LiveHub(
     ICurrentUserService currentUserService,
-    IApplicationDbContext context) : Hub<ILiveHubClient>
+    IApplicationDbContext context,
+    IPartyConnectionTracker connectionTracker) : Hub<ILiveHubClient>
 {
     public static string UserGroup(Guid userId) => $"user:{userId}";
     public static string PartyGroup(Guid partyId) => $"party:{partyId}";
@@ -19,10 +21,21 @@ public class LiveHub(
     {
         if (currentUserService.UserId is { } userId)
         {
+            connectionTracker.RegisterConnection(userId, Context.ConnectionId);
             await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId));
         }
 
         await base.OnConnectedAsync();
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        if (currentUserService.UserId is { } userId)
+        {
+            connectionTracker.UnregisterConnection(userId, Context.ConnectionId);
+        }
+
+        return base.OnDisconnectedAsync(exception);
     }
 
     public async Task JoinPartyGroup(Guid partyId)

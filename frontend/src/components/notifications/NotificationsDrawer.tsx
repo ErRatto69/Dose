@@ -76,6 +76,7 @@ export const NotificationsDrawer: React.FC = () => {
             item.type === 'PartyInviteReceived' ||
             item.type === 'PartyBartenderAssigned' ||
             item.type === 'PartyBartenderRevoked' ||
+            item.type === 'PartyOrderServed' ||
             item.type === 'PartyClosed'
         ) {
             close();

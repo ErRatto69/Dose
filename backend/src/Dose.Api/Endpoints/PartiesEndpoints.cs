@@ -605,6 +605,10 @@ public class PartiesEndpoints : IEndpoint
                 targetUserId,
                 new NotificationDto(notification.Id, notification.Type, notification.Title, notification.Body, notification.PayloadJson, notification.IsRead, notification.CreatedAt, notification.ReadAtUtc),
                 ct);
+            if (request.Role != PartyRole.Bartender)
+            {
+                await livePublisher.EvictUserFromPartyGroupsAsync(partyId, targetUserId, bartendersOnly: true, ct);
+            }
             await livePublisher.PublishPartyUpdatedAsync(partyId, party.Status.ToString(), ct);
 
             return Results.NoContent();
@@ -637,6 +641,7 @@ public class PartiesEndpoints : IEndpoint
 
             participant.Remove(dateTimeProvider.UtcNow);
             await context.SaveChangesAsync(ct);
+            await livePublisher.EvictUserFromPartyGroupsAsync(partyId, targetUserId, bartendersOnly: false, ct);
             await livePublisher.PublishPartyUpdatedAsync(partyId, "ParticipantRemoved", ct);
 
             return Results.NoContent();

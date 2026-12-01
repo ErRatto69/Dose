@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IGamificationService, GamificationService>();
+        services.AddScoped<IDrinkLoggingService, DrinkLoggingService>();
 
         // Image processing & External harvesting services
         services.AddHttpClient("CocktailDbClient", client =>

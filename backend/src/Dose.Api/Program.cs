@@ -32,6 +32,7 @@ builder.Services.AddSignalR()
     {
         options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
+builder.Services.AddSingleton<IPartyConnectionTracker, PartyConnectionTracker>();
 builder.Services.AddScoped<ILiveNotificationPublisher, SignalRLiveNotificationPublisher>();
 
 // 2. Configure Forwarded Headers for Reverse Proxy (Cloudflare Tunnel + Nginx)
@@ -109,6 +110,22 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0
+            });
+    });
+
+    // Policy Party Orders
+    options.AddPolicy("party-order-policy", httpContext =>
+    {
+        var userKey = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                      ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                      ?? "unknown-order";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"order:{userKey}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 12,
+                Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             });
     });

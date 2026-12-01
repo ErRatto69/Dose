@@ -218,7 +218,7 @@ export const FriendsPage: React.FC = () => {
                 </section>
 
                 {/* My Friend Code & QR */}
-                <section className="lg:col-span-5 rounded-2xl bg-[#111114] border border-white/[0.08] p-5 flex items-center gap-4">
+                <section className="lg:col-span-5 rounded-2xl bg-[#111114] border border-white/[0.08] p-5 flex flex-col xs:flex-row sm:flex-row items-center gap-4">
                     <div className="bg-white p-2.5 rounded-xl shrink-0">
                         {myCode?.friendCode ? (
                             <QRCodeSVG
@@ -377,7 +377,7 @@ export const FriendsPage: React.FC = () => {
                         {friends.map((friend) => (
                             <div
                                 key={friend.friendshipId}
-                                className="px-5 py-3.5 flex items-center justify-between gap-3"
+                                className="px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
                             >
                                 <Link
                                     to={`/friends/${friend.userId}`}

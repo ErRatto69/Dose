@@ -555,6 +555,71 @@ namespace Dose.Infrastructure.Persistence.Migrations
                     b.ToTable("party_featured_drinks", (string)null);
                 });
 
+            modelBuilder.Entity("Dose.Domain.Entities.PartyOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("AssignedBartenderUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AutoLoggedDrinkLogId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DrinkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DrinkImageUrlSnapshot")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("DrinkNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid>("GuestUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("PartyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ServedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutoLoggedDrinkLogId")
+                        .IsUnique()
+                        .HasFilter("\"AutoLoggedDrinkLogId\" IS NOT NULL");
+
+                    b.HasIndex("DrinkId");
+
+                    b.HasIndex("GuestUserId", "PartyId");
+
+                    b.HasIndex("PartyId", "Status", "CreatedAt");
+
+                    b.ToTable("party_orders", (string)null);
+                });
+
             modelBuilder.Entity("Dose.Domain.Entities.PartyParticipant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1080,6 +1145,39 @@ namespace Dose.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Drink");
+
+                    b.Navigation("Party");
+                });
+
+            modelBuilder.Entity("Dose.Domain.Entities.PartyOrder", b =>
+                {
+                    b.HasOne("Dose.Domain.Entities.DrinkLog", "AutoLoggedDrinkLog")
+                        .WithMany()
+                        .HasForeignKey("AutoLoggedDrinkLogId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Dose.Domain.Entities.Drink", "Drink")
+                        .WithMany()
+                        .HasForeignKey("DrinkId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Dose.Domain.Entities.User", "GuestUser")
+                        .WithMany()
+                        .HasForeignKey("GuestUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dose.Domain.Entities.Party", "Party")
+                        .WithMany()
+                        .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AutoLoggedDrinkLog");
+
+                    b.Navigation("Drink");
+
+                    b.Navigation("GuestUser");
 
                     b.Navigation("Party");
                 });

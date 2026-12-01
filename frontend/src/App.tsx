@@ -12,6 +12,7 @@ import { FriendsPage } from '@/pages/FriendsPage';
 import { FriendProfilePage } from '@/pages/FriendProfilePage';
 import { PartiesHubPage } from '@/pages/PartiesHubPage';
 import { PartyRoomPage } from '@/pages/PartyRoomPage';
+import { PartyKdsPage } from '@/pages/PartyKdsPage';
 import { AdminSafetyMonitorPage } from '@/pages/admin/AdminSafetyMonitorPage';
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminReviewsPage } from '@/pages/admin/AdminReviewsPage';
@@ -65,6 +66,7 @@ export default function App() {
                     <Route path="/friends/:userId" element={<FriendProfilePage />} />
                     <Route path="/parties" element={<PartiesHubPage />} />
                     <Route path="/parties/:partyId" element={<PartyRoomPage />} />
+                    <Route path="/parties/:partyId/kds" element={<PartyKdsPage />} />
 
                     {/* Admin Routes */}
                     <Route

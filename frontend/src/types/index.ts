@@ -610,3 +610,32 @@ export interface FeaturedMenuItemInput {
     drinkId: string;
     curatedNote?: string | null;
 }
+
+export type PartyOrderStatus = 'Pending' | 'Preparing' | 'Ready' | 'Served' | 'Cancelled';
+
+export interface PartyOrderIngredient {
+    name: string;
+    amountCl: number;
+    displayUnitNote?: string | null;
+    isOptional: boolean;
+}
+
+export interface PartyOrder {
+    id: string;
+    partyId: string;
+    guestUserId: string;
+    guestUsername: string;
+    drinkId?: string | null;
+    drinkName: string;
+    drinkImageUrl?: string | null;
+    glassType?: string | null;
+    preparationSteps: string[];
+    ingredients: PartyOrderIngredient[];
+    notes?: string | null;
+    status: PartyOrderStatus;
+    guestSafetyLevel?: BacSafetyLevel | null;
+    isSafetyHidden: boolean;
+    autoLoggedDrinkLogId?: string | null;
+    createdAt: string;
+    servedAtUtc?: string | null;
+}

@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+    HubConnection,
     HubConnectionBuilder,
     HubConnectionState,
     LogLevel,
@@ -7,7 +8,11 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useRealtimeStore } from '@/store/useRealtimeStore';
+import { useKdsPreferencesStore } from '@/store/useKdsPreferencesStore';
 import { queryKeys } from '@/api/queryKeys';
+import { playNewOrderChime } from '@/utils/kdsAudio';
+import { LiveHubContext } from './liveHubContext';
+import type { BacStatus, PartyOrder } from '@/types';
 
 function resolveHubUrl(): string {
     const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
@@ -24,6 +29,7 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const token = useAuthStore((s) => s.token);
     const setStatus = useRealtimeStore((s) => s.setStatus);
     const queryClient = useQueryClient();
+    const [activeConnection, setActiveConnection] = useState<HubConnection | null>(null);
 
     useEffect(() => {
         if (!isAuthenticated || !token) {
@@ -61,7 +67,30 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
             queryClient.invalidateQueries({ queryKey: queryKeys.parties.list() });
             if (partyId) {
                 queryClient.invalidateQueries({ queryKey: queryKeys.parties.detail(partyId) });
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.orders(partyId) });
             }
+        });
+
+        connection.on('PartyOrderCreated', (order: PartyOrder) => {
+            if (order?.partyId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.orders(order.partyId) });
+                const currentUserId = useAuthStore.getState().user?.id;
+                if (!useKdsPreferencesStore.getState().isMuted && order.guestUserId !== currentUserId) {
+                    playNewOrderChime();
+                }
+            }
+        });
+
+        connection.on('PartyOrderUpdated', (order: PartyOrder) => {
+            if (order?.partyId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.orders(order.partyId) });
+            }
+        });
+
+        connection.on('BacUpdated', (bacStatus: BacStatus) => {
+            queryClient.setQueryData(queryKeys.bac.me(), bacStatus);
+            queryClient.invalidateQueries({ queryKey: queryKeys.gamification.monthlyBadges() });
+            queryClient.invalidateQueries({ queryKey: queryKeys.gamification.passport() });
         });
 
         connection.onreconnecting(() => {
@@ -73,6 +102,7 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 setStatus('connected');
                 queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all() });
                 queryClient.invalidateQueries({ queryKey: queryKeys.friends.all() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.all() });
             }
         });
 
@@ -83,7 +113,10 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
         connection
             .start()
             .then(() => {
-                if (!isDisposed) setStatus('connected');
+                if (!isDisposed) {
+                    setActiveConnection(connection);
+                    setStatus('connected');
+                }
             })
             .catch(() => {
                 if (!isDisposed) setStatus('disconnected');
@@ -92,11 +125,16 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return () => {
             isDisposed = true;
             setStatus('disconnected');
+            setActiveConnection(null);
             if (connection.state !== HubConnectionState.Disconnected) {
                 void connection.stop();
             }
         };
     }, [isAuthenticated, token, queryClient, setStatus]);
 
-    return <>{children}</>;
+    return (
+        <LiveHubContext.Provider value={{ connection: activeConnection }}>
+            {children}
+        </LiveHubContext.Provider>
+    );
 };

@@ -82,6 +82,7 @@ export const Layout: React.FC = () => {
     const [isQuickPourOpen, setIsQuickPourOpen] = useState(false);
     const [isWaterModalOpen, setIsWaterModalOpen] = useState(false);
     const [isAdminSheetOpen, setIsAdminSheetOpen] = useState(false);
+    const [isSocialSheetOpen, setIsSocialSheetOpen] = useState(false);
     const [iconError, setIconError] = useState(false);
     const openNotifications = useUiDrawerStore((s) => s.openNotifications);
 
@@ -128,7 +129,7 @@ export const Layout: React.FC = () => {
     const bacStyle = getBacIndicatorStyle(bacData?.safetyLevel, currentBac);
 
     return (
-        <div className="min-h-[100dvh] bg-[#09090b] text-zinc-100 flex">
+        <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#09090b] text-zinc-100 flex">
             <a
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-red-600 focus:text-white focus:text-xs focus:font-bold"
@@ -280,7 +281,7 @@ export const Layout: React.FC = () => {
                                         <Wine className="w-4 h-4" aria-hidden="true" />
                                     </div>
                                 )}
-                                <span className="font-display text-xl font-extrabold tracking-wide text-white leading-none">
+                                <span className="hidden sm:inline font-display text-xl font-extrabold tracking-wide text-white leading-none">
                                     DOSE
                                 </span>
                             </NavLink>
@@ -298,41 +299,43 @@ export const Layout: React.FC = () => {
                             )}
                         </div>
 
-                        {/* Right: Active Party Pill + Parties/Friends (Mobile) + Notifications + Host Sheet (Mobile) + Water + Quick Pour Pill */}
+                        {/* Right: Active Party Pill (Desktop) + Social Sheet (Mobile) + Notifications + Water + Quick Pour */}
                         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                            {activeJoinedParty ? (
+                            {activeJoinedParty && (
                                 <Link
                                     to={`/parties/${activeJoinedParty.id}`}
                                     aria-label={`Jump to live party ${activeJoinedParty.name}`}
-                                    className="min-h-[38px] px-2.5 sm:px-3 rounded-full bg-red-600/15 hover:bg-red-600/25 border border-red-500/40 text-red-300 text-xs font-bold inline-flex items-center gap-1.5 dose-press"
+                                    className="hidden md:inline-flex min-h-[38px] px-3 rounded-full bg-red-600/15 hover:bg-red-600/25 border border-red-500/40 text-red-300 text-xs font-bold items-center gap-1.5 dose-press"
                                 >
                                     <PartyPopper className="w-3.5 h-3.5 text-red-400 shrink-0" aria-hidden="true" />
-                                    <span className="hidden sm:inline max-w-[110px] truncate">{activeJoinedParty.name}</span>
-                                    <span className="sm:hidden">Party</span>
-                                </Link>
-                            ) : (
-                                <Link
-                                    to="/parties"
-                                    aria-label="Parties"
-                                    className="md:hidden w-10 h-10 rounded-full bg-[#111114] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center dose-press"
-                                >
-                                    <PartyPopper className="w-4 h-4" aria-hidden="true" />
+                                    <span className="max-w-[130px] truncate">{activeJoinedParty.name}</span>
                                 </Link>
                             )}
 
-                            <Link
-                                to="/friends"
-                                aria-label="Friends"
-                                className="md:hidden w-10 h-10 rounded-full bg-[#111114] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center dose-press"
+                            <button
+                                type="button"
+                                onClick={() => setIsSocialSheetOpen(true)}
+                                aria-label="Open Social and Party menu"
+                                className={`md:hidden relative w-9 h-9 rounded-full border flex items-center justify-center dose-press ${
+                                    activeJoinedParty
+                                        ? 'bg-red-600/15 border-red-500/45 text-red-300'
+                                        : 'bg-[#111114] border-white/10 text-zinc-300'
+                                }`}
                             >
-                                <Users className="w-4 h-4" aria-hidden="true" />
-                            </Link>
+                                <PartyPopper className="w-4 h-4" aria-hidden="true" />
+                                {activeJoinedParty && (
+                                    <span
+                                        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#09090b]"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                            </button>
 
                             <button
                                 type="button"
                                 onClick={openNotifications}
                                 aria-label={`Notifications${unreadNotificationsCount > 0 ? `, ${unreadNotificationsCount} unread` : ''}`}
-                                className="relative w-10 h-10 rounded-full bg-[#111114] hover:bg-[#18181d] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center dose-press"
+                                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#111114] hover:bg-[#18181d] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center dose-press"
                             >
                                 <Bell className="w-4 h-4" aria-hidden="true" />
                                 {unreadNotificationsCount > 0 && (
@@ -347,7 +350,7 @@ export const Layout: React.FC = () => {
                                     type="button"
                                     onClick={() => setIsAdminSheetOpen(true)}
                                     aria-label="Open Host Admin menu"
-                                    className="md:hidden w-10 h-10 rounded-full bg-[#111114] border border-white/10 text-red-400 flex items-center justify-center dose-press"
+                                    className="md:hidden w-9 h-9 rounded-full bg-[#111114] border border-white/10 text-red-400 flex items-center justify-center dose-press"
                                 >
                                     <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -357,7 +360,7 @@ export const Layout: React.FC = () => {
                                 type="button"
                                 onClick={() => setIsWaterModalOpen(true)}
                                 aria-label={`Log water hydration, current 12-hour intake ${waterDisplay}`}
-                                className="min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-sky-950/65 hover:bg-sky-900/75 border border-sky-500/35 text-sky-200 font-bold text-xs flex items-center gap-1.5 dose-press"
+                                className="min-h-[36px] sm:min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-sky-950/65 hover:bg-sky-900/75 border border-sky-500/35 text-sky-200 font-bold text-xs flex items-center gap-1 dose-press"
                             >
                                 <Droplets className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
                                 <span className="hidden sm:inline">Water</span>
@@ -369,7 +372,7 @@ export const Layout: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setIsQuickPourOpen(true)}
-                                className="min-h-[38px] px-3.5 sm:px-4 rounded-full bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs flex items-center gap-1.5 border border-red-400/40 dose-press"
+                                className="min-h-[36px] sm:min-h-[38px] px-3 sm:px-4 rounded-full bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs flex items-center gap-1 border border-red-400/40 dose-press"
                             >
                                 <Zap className="w-3.5 h-3.5 fill-white shrink-0" aria-hidden="true" />
                                 <span className="hidden sm:inline">Quick Pour</span>
@@ -478,6 +481,74 @@ export const Layout: React.FC = () => {
             />
 
             <NotificationsDrawer />
+
+            {/* Mobile Social & Party Sheet */}
+            <ModalShell
+                isOpen={isSocialSheetOpen}
+                onClose={() => setIsSocialSheetOpen(false)}
+                title="SOCIAL & PARTY"
+                subtitle="Live parties, friends, and invitations"
+                maxWidthClass="max-w-md"
+            >
+                <div className="p-4 space-y-2.5">
+                    {activeJoinedParty && (
+                        <NavLink
+                            to={`/parties/${activeJoinedParty.id}`}
+                            onClick={() => setIsSocialSheetOpen(false)}
+                            className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border bg-red-600/15 border-red-600/45 text-white min-h-[56px] dose-press"
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-xl bg-[#111114] border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
+                                    <PartyPopper className="w-5 h-5" aria-hidden="true" />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="text-sm font-bold text-white truncate">
+                                        Live: {activeJoinedParty.name}
+                                    </div>
+                                    <div className="text-xs text-red-200/80 truncate">
+                                        Jump back into your active party
+                                    </div>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-red-300 shrink-0" aria-hidden="true" />
+                        </NavLink>
+                    )}
+
+                    <NavLink
+                        to="/parties"
+                        onClick={() => setIsSocialSheetOpen(false)}
+                        className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border bg-[#0c0c0f] border-white/[0.08] text-zinc-200 min-h-[56px] dose-press"
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-[#111114] border border-white/[0.08] flex items-center justify-center text-red-400 shrink-0">
+                                <PartyPopper className="w-5 h-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="text-sm font-bold text-white">Parties Hub</div>
+                                <div className="text-xs text-zinc-400">Host, schedule, or join a party</div>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
+                    </NavLink>
+
+                    <NavLink
+                        to="/friends"
+                        onClick={() => setIsSocialSheetOpen(false)}
+                        className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border bg-[#0c0c0f] border-white/[0.08] text-zinc-200 min-h-[56px] dose-press"
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-[#111114] border border-white/[0.08] flex items-center justify-center text-red-400 shrink-0">
+                                <Users className="w-5 h-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="text-sm font-bold text-white">Friends</div>
+                                <div className="text-xs text-zinc-400">Manage friends, QR codes &amp; passports</div>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
+                    </NavLink>
+                </div>
+            </ModalShell>
         </div>
     );
 };

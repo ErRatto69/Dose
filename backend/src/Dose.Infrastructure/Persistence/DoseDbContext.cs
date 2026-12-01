@@ -24,6 +24,7 @@ public class DoseDbContext(DbContextOptions<DoseDbContext> options)
     public DbSet<Party> Parties => Set<Party>();
     public DbSet<PartyParticipant> PartyParticipants => Set<PartyParticipant>();
     public DbSet<PartyFeaturedDrink> PartyFeaturedDrinks => Set<PartyFeaturedDrink>();
+    public DbSet<PartyOrder> PartyOrders => Set<PartyOrder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

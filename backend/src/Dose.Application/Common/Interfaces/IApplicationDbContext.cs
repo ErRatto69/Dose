@@ -22,6 +22,7 @@ public interface IApplicationDbContext
     DbSet<Party> Parties { get; }
     DbSet<PartyParticipant> PartyParticipants { get; }
     DbSet<PartyFeaturedDrink> PartyFeaturedDrinks { get; }
+    DbSet<PartyOrder> PartyOrders { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

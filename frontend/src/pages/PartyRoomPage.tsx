@@ -15,6 +15,7 @@ import {
     ShieldCheck,
     Sparkles,
     Trash2,
+    Tv,
     UserPlus,
     Users,
     Wine,
@@ -26,6 +27,8 @@ import { queryKeys } from '@/api/queryKeys';
 import { ConfirmDialogModal } from '@/components/common/ConfirmDialogModal';
 import { ModalShell } from '@/components/common/ModalShell';
 import { DrinkThumbnail } from '@/components/drink/DrinkThumbnail';
+import { usePartyRealtimeRoom } from '@/components/realtime/liveHubContext';
+import { useAuthStore } from '@/store/useAuthStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { formatVolume } from '@/utils/units';
 import type { CreateDrinkIngredientInput, FeaturedMenuItemInput, Ingredient } from '@/types';
@@ -34,9 +37,15 @@ export const PartyRoomPage: React.FC = () => {
     const { partyId } = useParams<{ partyId: string }>();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const currentUserId = useAuthStore((s) => s.user?.id);
     const preferredUnit = usePreferencesStore((s) => s.preferredUnit);
 
+    usePartyRealtimeRoom(partyId);
+
     const [copiedCode, setCopiedCode] = useState(false);
+    const [orderFeedback, setOrderFeedback] = useState<string | null>(null);
+    const [isOrderCatalogOpen, setIsOrderCatalogOpen] = useState(false);
+    const [orderSearch, setOrderSearch] = useState('');
     const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false);
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
     const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -64,6 +73,23 @@ export const PartyRoomPage: React.FC = () => {
         queryKey: queryKeys.parties.detail(partyId ?? ''),
         queryFn: () => partiesApi.getPartyDetail(partyId ?? ''),
         enabled: !!partyId,
+    });
+
+    const { data: partyOrders = [] } = useQuery({
+        queryKey: queryKeys.parties.orders(partyId ?? ''),
+        queryFn: () => partiesApi.getOrders(partyId ?? ''),
+        enabled: !!partyId && party?.status === 'Active',
+    });
+
+    const { data: orderCatalogPage } = useQuery({
+        queryKey: ['drinks', 'party-order-picker', orderSearch],
+        queryFn: () =>
+            drinksApi.getCatalog({
+                pageNumber: 1,
+                pageSize: 20,
+                search: orderSearch || undefined,
+            }),
+        enabled: isOrderCatalogOpen,
     });
 
     const { data: friendsOverview } = useQuery({
@@ -201,6 +227,32 @@ export const PartyRoomPage: React.FC = () => {
         onSuccess: invalidateParty,
     });
 
+    const placeOrderMutation = useMutation({
+        mutationFn: ({ drinkId }: { drinkId: string }) => partiesApi.placeOrder(partyId!, drinkId),
+        onSuccess: (created) => {
+            setOrderFeedback(`Ordered ${created.drinkName} at the bar.`);
+            setIsOrderCatalogOpen(false);
+            if (partyId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.orders(partyId) });
+            }
+        },
+        onError: (err: unknown) => {
+            const msg =
+                (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
+                'Could not place order.';
+            setOrderFeedback(msg);
+        },
+    });
+
+    const cancelOrderMutation = useMutation({
+        mutationFn: (orderId: string) => partiesApi.updateOrderStatus(partyId!, orderId, 'Cancelled'),
+        onSuccess: () => {
+            if (partyId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.orders(partyId) });
+            }
+        },
+    });
+
     if (isLoading) {
         return <div className="p-10 text-center text-xs text-zinc-400">Loading party room...</div>;
     }
@@ -223,6 +275,12 @@ export const PartyRoomPage: React.FC = () => {
     const isHost = party.myRole === 'Host';
     const isManager = party.myRole === 'Host' || party.myRole === 'Bartender';
     const isClosed = party.status === 'Closed';
+    const isActive = party.status === 'Active';
+    const myActiveOrders = partyOrders.filter(
+        (o) =>
+            o.guestUserId === currentUserId &&
+            (o.status === 'Pending' || o.status === 'Preparing' || o.status === 'Ready')
+    );
 
     const handleCopyInviteCode = async () => {
         if (!party.inviteCode) return;
@@ -272,6 +330,15 @@ export const PartyRoomPage: React.FC = () => {
                 </Link>
 
                 <div className="flex items-center gap-2 flex-wrap">
+                    {isManager && isActive && (
+                        <Link
+                            to={`/parties/${partyId}/kds`}
+                            className="min-h-[40px] px-4 rounded-full bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white inline-flex items-center gap-1.5 dose-press"
+                        >
+                            <Tv className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Open Bar KDS</span>
+                        </Link>
+                    )}
                     {isHost && party.status === 'Scheduled' && (
                         <button
                             type="button"
@@ -394,6 +461,71 @@ export const PartyRoomPage: React.FC = () => {
                 )}
             </section>
 
+            {/* Live Bar: My Active Orders & Quick Order */}
+            {isActive && (
+                <section className="rounded-2xl bg-[#111114] border border-white/[0.08] p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 className="text-sm font-bold text-white">Live Bar</h2>
+                            <p className="text-xs text-zinc-400">
+                                Order from Tonight&apos;s Menu, Party Specials, or the full catalog.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setIsOrderCatalogOpen(true)}
+                            className="min-h-[38px] px-4 rounded-full bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white inline-flex items-center gap-1.5 dose-press"
+                        >
+                            <Wine className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Browse &amp; Order</span>
+                        </button>
+                    </div>
+
+                    {orderFeedback && (
+                        <div className="rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                            {orderFeedback}
+                        </div>
+                    )}
+
+                    {myActiveOrders.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                            {myActiveOrders.map((o) => (
+                                <div
+                                    key={o.id}
+                                    className="rounded-xl bg-[#0c0c0f] border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                                >
+                                    <div className="min-w-0">
+                                        <div className="text-xs font-bold text-white truncate">
+                                            {o.drinkName}
+                                        </div>
+                                        <div
+                                            className={`text-[11px] font-bold mt-0.5 ${
+                                                o.status === 'Ready'
+                                                    ? 'text-emerald-300'
+                                                    : o.status === 'Preparing'
+                                                      ? 'text-amber-300'
+                                                      : 'text-zinc-400'
+                                            }`}
+                                        >
+                                            {o.status === 'Ready' ? 'Ready for pickup!' : o.status}
+                                        </div>
+                                    </div>
+                                    {o.status === 'Pending' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => cancelOrderMutation.mutate(o.id)}
+                                            className="min-h-[32px] px-2.5 rounded-lg bg-[#18181d] border border-white/10 text-[11px] font-bold text-zinc-300"
+                                        >
+                                            Cancel
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            )}
+
             {/* Tonight's Menu */}
             <section className="space-y-4">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -461,6 +593,18 @@ export const PartyRoomPage: React.FC = () => {
                                         )}
                                     </div>
                                 </div>
+                                {isActive && (
+                                    <div className="px-4 pb-4">
+                                        <button
+                                            type="button"
+                                            disabled={placeOrderMutation.isPending}
+                                            onClick={() => placeOrderMutation.mutate({ drinkId: item.drinkId })}
+                                            className="w-full min-h-[38px] rounded-full bg-red-600 hover:bg-red-500 disabled:opacity-50 text-xs font-extrabold text-white dose-press"
+                                        >
+                                            Order at Bar
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -508,16 +652,28 @@ export const PartyRoomPage: React.FC = () => {
                                     </div>
                                     <p className="text-xs text-zinc-500 mt-1 line-clamp-1">{d.description}</p>
                                 </div>
-                                {isManager && !isClosed && (
-                                    <button
-                                        type="button"
-                                        onClick={() => deleteDrinkMutation.mutate(d.id)}
-                                        aria-label={`Delete ${d.name}`}
-                                        className="w-9 h-9 rounded-xl bg-[#0c0c0f] border border-white/10 text-zinc-400 hover:text-red-400 flex items-center justify-center shrink-0 dose-press"
-                                    >
-                                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                    </button>
-                                )}
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                    {isActive && (
+                                        <button
+                                            type="button"
+                                            disabled={placeOrderMutation.isPending}
+                                            onClick={() => placeOrderMutation.mutate({ drinkId: d.id })}
+                                            className="min-h-[36px] px-3 rounded-full bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white dose-press"
+                                        >
+                                            Order
+                                        </button>
+                                    )}
+                                    {isManager && !isClosed && (
+                                        <button
+                                            type="button"
+                                            onClick={() => deleteDrinkMutation.mutate(d.id)}
+                                            aria-label={`Delete ${d.name}`}
+                                            className="w-9 h-9 rounded-xl bg-[#0c0c0f] border border-white/10 text-zinc-400 hover:text-red-400 flex items-center justify-center shrink-0 dose-press"
+                                        >
+                                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -550,7 +706,7 @@ export const PartyRoomPage: React.FC = () => {
                     {party.participants.map((p) => (
                         <div
                             key={p.userId}
-                            className="px-5 py-3.5 flex items-center justify-between gap-3"
+                            className="px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className="w-9 h-9 rounded-xl bg-[#0c0c0f] border border-white/10 flex items-center justify-center text-xs font-extrabold text-zinc-200 shrink-0">
@@ -767,7 +923,7 @@ export const PartyRoomPage: React.FC = () => {
 
                     <div className="space-y-2">
                         <div className="text-xs font-bold text-zinc-300">Ingredients</div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                             <select
                                 value={selectedIngId}
                                 onChange={(e) => setSelectedIngId(e.target.value)}
@@ -780,21 +936,23 @@ export const PartyRoomPage: React.FC = () => {
                                     </option>
                                 ))}
                             </select>
-                            <input
-                                type="number"
-                                min={0.5}
-                                step={0.5}
-                                value={selectedIngCl}
-                                onChange={(e) => setSelectedIngCl(e.target.value)}
-                                className="w-20 min-h-[40px] px-2.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white tabular-nums"
-                            />
-                            <button
-                                type="button"
-                                onClick={handleAddIngredient}
-                                className="min-h-[40px] px-3.5 rounded-xl bg-[#18181d] border border-white/10 text-xs font-bold text-white"
-                            >
-                                Add
-                            </button>
+                            <div className="flex gap-2">
+                                <input
+                                    type="number"
+                                    min={0.5}
+                                    step={0.5}
+                                    value={selectedIngCl}
+                                    onChange={(e) => setSelectedIngCl(e.target.value)}
+                                    className="w-24 sm:w-20 min-h-[40px] px-2.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white tabular-nums"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleAddIngredient}
+                                    className="flex-1 sm:flex-none min-h-[40px] px-3.5 rounded-xl bg-[#18181d] border border-white/10 text-xs font-bold text-white"
+                                >
+                                    Add
+                                </button>
+                            </div>
                         </div>
 
                         {drinkIngredients.length > 0 && (
@@ -842,6 +1000,48 @@ export const PartyRoomPage: React.FC = () => {
                 </div>
             </ModalShell>
 
+            {/* Browse Catalog & Order at Bar Modal */}
+            <ModalShell
+                isOpen={isOrderCatalogOpen}
+                onClose={() => setIsOrderCatalogOpen(false)}
+                title="ORDER AT BAR"
+                subtitle="Choose a cocktail to send directly to the Party Bartender."
+                maxWidthClass="sm:max-w-lg"
+            >
+                <div className="p-5 space-y-4">
+                    <input
+                        type="text"
+                        value={orderSearch}
+                        onChange={(e) => setOrderSearch(e.target.value)}
+                        placeholder="Search cocktails..."
+                        className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500/60"
+                    />
+                    <div className="divide-y divide-white/[0.06] rounded-xl bg-[#0c0c0f] border border-white/[0.08] max-h-72 overflow-y-auto">
+                        {[...party.partyDrinks, ...(orderCatalogPage?.items ?? [])].map((d) => (
+                            <div
+                                key={d.id}
+                                className="px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                                <div className="min-w-0">
+                                    <div className="text-sm font-bold text-white truncate">{d.name}</div>
+                                    <div className="text-[11px] text-zinc-400 tabular-nums">
+                                        {d.abvPercent.toFixed(1)}% ABV · {formatVolume(d.totalVolumeCl, preferredUnit)}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={placeOrderMutation.isPending}
+                                    onClick={() => placeOrderMutation.mutate({ drinkId: d.id })}
+                                    className="min-h-[36px] px-3.5 rounded-full bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white shrink-0 dose-press"
+                                >
+                                    Order
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </ModalShell>
+
             <ConfirmDialogModal
                 isOpen={isCloseConfirmOpen}
                 title="Close Party?"
@@ -852,6 +1052,48 @@ export const PartyRoomPage: React.FC = () => {
                 onConfirm={() => closeMutation.mutate()}
                 onCancel={() => setIsCloseConfirmOpen(false)}
             />
+
+            {/* Browse Catalog & Order at Bar Modal */}
+            <ModalShell
+                isOpen={isOrderCatalogOpen}
+                onClose={() => setIsOrderCatalogOpen(false)}
+                title="ORDER AT BAR"
+                subtitle="Choose a cocktail to send directly to the Party Bartender."
+                maxWidthClass="sm:max-w-lg"
+            >
+                <div className="p-5 space-y-4">
+                    <input
+                        type="text"
+                        value={orderSearch}
+                        onChange={(e) => setOrderSearch(e.target.value)}
+                        placeholder="Search cocktails..."
+                        className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500/60"
+                    />
+                    <div className="divide-y divide-white/[0.06] rounded-xl bg-[#0c0c0f] border border-white/[0.08] max-h-72 overflow-y-auto">
+                        {[...party.partyDrinks, ...(orderCatalogPage?.items ?? [])].map((d) => (
+                            <div
+                                key={d.id}
+                                className="px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                                <div className="min-w-0">
+                                    <div className="text-sm font-bold text-white truncate">{d.name}</div>
+                                    <div className="text-[11px] text-zinc-400 tabular-nums">
+                                        {d.abvPercent.toFixed(1)}% ABV · {formatVolume(d.totalVolumeCl, preferredUnit)}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={placeOrderMutation.isPending}
+                                    onClick={() => placeOrderMutation.mutate({ drinkId: d.id })}
+                                    className="min-h-[36px] px-3.5 rounded-full bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white shrink-0 dose-press"
+                                >
+                                    Order
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </ModalShell>
 
             <ConfirmDialogModal
                 isOpen={isLeaveConfirmOpen}

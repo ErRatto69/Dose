@@ -5,6 +5,8 @@ import type {
     DrinkCatalogItem,
     FeaturedMenuItemInput,
     PartyDetail,
+    PartyOrder,
+    PartyOrderStatus,
     PartyRole,
     PartySummary,
 } from '@/types';
@@ -100,5 +102,30 @@ export const partiesApi = {
 
     deletePartyDrink: async (partyId: string, drinkId: string): Promise<void> => {
         await axiosClient.delete(`/parties/${partyId}/drinks/${drinkId}`);
+    },
+
+    getOrders: async (partyId: string): Promise<PartyOrder[]> => {
+        const res = await axiosClient.get<PartyOrder[]>(`/parties/${partyId}/orders`);
+        return res.data;
+    },
+
+    placeOrder: async (partyId: string, drinkId: string, notes?: string): Promise<PartyOrder> => {
+        const res = await axiosClient.post<PartyOrder>(`/parties/${partyId}/orders`, {
+            drinkId,
+            notes,
+        });
+        return res.data;
+    },
+
+    updateOrderStatus: async (
+        partyId: string,
+        orderId: string,
+        status: PartyOrderStatus
+    ): Promise<PartyOrder> => {
+        const res = await axiosClient.patch<PartyOrder>(
+            `/parties/${partyId}/orders/${orderId}/status`,
+            { status }
+        );
+        return res.data;
     },
 };
