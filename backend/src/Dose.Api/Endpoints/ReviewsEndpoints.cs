@@ -4,6 +4,7 @@ using Dose.Application.Common.Interfaces;
 using Dose.Application.Common.Models;
 using Dose.Application.Features.Reviews.Commands;
 using Dose.Application.Features.Reviews.Dtos;
+using Dose.Application.Services;
 using Dose.Domain.Entities;
 using Dose.Domain.Enums;
 using FluentValidation;
@@ -47,7 +48,12 @@ public class ReviewsEndpoints : IEndpoint
                     r.User.Username,
                     r.Rating,
                     r.Comment,
-                    r.CreatedAt
+                    r.CreatedAt,
+                    r.TasteSweet,
+                    r.TasteSour,
+                    r.TasteBitter,
+                    r.TasteBoozy,
+                    r.TasteRefreshing
                 ))
                 .ToListAsync(ct);
 
@@ -62,6 +68,7 @@ public class ReviewsEndpoints : IEndpoint
             ICurrentUserService currentUserService,
             IApplicationDbContext context,
             IGamificationService gamificationService,
+            ITasteProfileCalculator tasteProfileCalculator,
             IValidator<UpsertReviewCommand> validator,
             CancellationToken ct) =>
         {
@@ -77,14 +84,49 @@ public class ReviewsEndpoints : IEndpoint
             if (existingReview is not null)
             {
                 existingReview.SetRating(command.Rating, command.Comment);
+                existingReview.SetTasteRatings(
+                    command.TasteSweet,
+                    command.TasteSour,
+                    command.TasteBitter,
+                    command.TasteBoozy,
+                    command.TasteRefreshing);
             }
             else
             {
                 var newReview = new Review(drinkId, userId, command.Rating, command.Comment);
+                newReview.SetTasteRatings(
+                    command.TasteSweet,
+                    command.TasteSour,
+                    command.TasteBitter,
+                    command.TasteBoozy,
+                    command.TasteRefreshing);
                 await context.Reviews.AddAsync(newReview, ct);
             }
 
             await context.SaveChangesAsync(ct);
+
+            var drink = await context.Drinks
+                .Include(d => d.DrinkIngredients)
+                    .ThenInclude(di => di.Ingredient)
+                .Include(d => d.Reviews)
+                .FirstOrDefaultAsync(d => d.Id == drinkId, ct);
+
+            if (drink is not null)
+            {
+                var tasteRatings = drink.Reviews
+                    .Where(r => r.HasTasteRatings)
+                    .Select(r => (r.TasteSweet!.Value, r.TasteSour!.Value, r.TasteBitter!.Value, r.TasteBoozy!.Value, r.TasteRefreshing!.Value))
+                    .ToList();
+
+                var recomputed = tasteProfileCalculator.Compute(
+                    drink.CachedAbv,
+                    drink.DrinkIngredients.Select(di => (di.Ingredient, di.AmountCl)),
+                    tasteRatings);
+
+                drink.UpdateTasteProfile(recomputed, tasteRatings.Count);
+                await context.SaveChangesAsync(ct);
+            }
+
             await gamificationService.RecordReviewSubmittedAsync(userId, ct);
             return Results.NoContent();
         })

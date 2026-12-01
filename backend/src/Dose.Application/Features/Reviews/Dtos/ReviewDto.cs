@@ -8,5 +8,10 @@ public record ReviewDto(
     string Username,
     short Rating,
     string? Comment,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    short? TasteSweet = null,
+    short? TasteSour = null,
+    short? TasteBitter = null,
+    short? TasteBoozy = null,
+    short? TasteRefreshing = null
 );

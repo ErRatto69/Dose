@@ -111,6 +111,18 @@ namespace Dose.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasDefaultValue("[]");
 
+                    b.Property<string>("PreparationStyle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Built");
+
+                    b.Property<int>("TasteRatingCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -374,6 +386,18 @@ namespace Dose.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
+
+                    b.Property<short>("TasteBitterness")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("TasteFreshness")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("TasteSourness")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("TasteSweetness")
+                        .HasColumnType("smallint");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -810,6 +834,21 @@ namespace Dose.Infrastructure.Persistence.Migrations
                     b.Property<short>("Rating")
                         .HasColumnType("smallint");
 
+                    b.Property<short?>("TasteBitter")
+                        .HasColumnType("smallint");
+
+                    b.Property<short?>("TasteBoozy")
+                        .HasColumnType("smallint");
+
+                    b.Property<short?>("TasteRefreshing")
+                        .HasColumnType("smallint");
+
+                    b.Property<short?>("TasteSour")
+                        .HasColumnType("smallint");
+
+                    b.Property<short?>("TasteSweet")
+                        .HasColumnType("smallint");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1013,9 +1052,56 @@ namespace Dose.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PartyId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.OwnsOne("Dose.Domain.ValueObjects.TasteProfile", "TasteProfile", b1 =>
+                        {
+                            b1.Property<Guid>("DrinkId")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid");
+
+                            b1.Property<short>("Bitter")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("smallint")
+                                .HasDefaultValue((short)15)
+                                .HasColumnName("TasteBitter");
+
+                            b1.Property<short>("Boozy")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("smallint")
+                                .HasDefaultValue((short)30)
+                                .HasColumnName("TasteBoozy");
+
+                            b1.Property<short>("Refreshing")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("smallint")
+                                .HasDefaultValue((short)30)
+                                .HasColumnName("TasteRefreshing");
+
+                            b1.Property<short>("Sour")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("smallint")
+                                .HasDefaultValue((short)20)
+                                .HasColumnName("TasteSour");
+
+                            b1.Property<short>("Sweet")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("smallint")
+                                .HasDefaultValue((short)20)
+                                .HasColumnName("TasteSweet");
+
+                            b1.HasKey("DrinkId");
+
+                            b1.ToTable("drinks");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DrinkId");
+                        });
+
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Party");
+
+                    b.Navigation("TasteProfile")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Dose.Domain.Entities.DrinkIngredient", b =>

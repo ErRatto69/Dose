@@ -4,7 +4,12 @@ namespace Dose.Application.Features.Reviews.Commands;
 
 public record UpsertReviewCommand(
     short Rating,
-    string? Comment
+    string? Comment,
+    short? TasteSweet = null,
+    short? TasteSour = null,
+    short? TasteBitter = null,
+    short? TasteBoozy = null,
+    short? TasteRefreshing = null
 );
 
 public class UpsertReviewCommandValidator : AbstractValidator<UpsertReviewCommand>

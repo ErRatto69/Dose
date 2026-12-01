@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddSingleton<IDrinkStrengthCalculator, DrinkStrengthCalculator>();
         services.AddSingleton<IRecipeMatcher, RecipeMatcher>();
         services.AddSingleton<IMonthlyBadgeCalculator, MonthlyBadgeCalculator>();
+        services.AddSingleton<ITasteProfileCalculator, TasteProfileCalculator>();
 
         return services;
     }

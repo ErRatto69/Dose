@@ -38,5 +38,7 @@ public record DrinkDetailDto(
     Guid? CreatedByUserId = null,
     bool IsLockedByCreator = false,
     bool CanEdit = false,
-    bool CanDelete = false
+    bool CanDelete = false,
+    TasteProfileDto? TasteProfile = null,
+    string? PreparationStyle = null
 );

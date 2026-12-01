@@ -5,6 +5,14 @@ namespace Dose.Application.Services;
 
 public class RecipeMatcher : IRecipeMatcher
 {
+    private static readonly string[][] CompatibleFlavorFamilies =
+    [
+        ["citrus", "lemon", "lime", "yuzu", "bergamot"],
+        ["orange", "blood orange", "mandarin", "tangerine"],
+        ["herbal", "botanical", "sage", "rosemary", "thyme"],
+        ["berry", "strawberry", "raspberry", "blackberry"]
+    ];
+
     public IReadOnlyList<DrinkMatchResultDto> MatchDrinks(
         IEnumerable<Drink> drinks,
         IReadOnlyCollection<Ingredient> availableIngredients,
@@ -23,8 +31,11 @@ public class RecipeMatcher : IRecipeMatcher
 
             if (essentialRecipeItems.Count == 0) continue;
 
-            var missingEssential = essentialRecipeItems
+            var missingEssentialItems = essentialRecipeItems
                 .Where(di => !availableIngredients.Any(userIng => userIng.MatchesRequirement(di.Ingredient)))
+                .ToList();
+
+            var missingEssential = missingEssentialItems
                 .Select(di => new MissingIngredientDto(
                     di.IngredientId,
                     FormatRequirementName(di.Ingredient),
@@ -50,6 +61,10 @@ public class RecipeMatcher : IRecipeMatcher
                 .Select(di => di.Ingredient.Name)
                 .ToList();
 
+            var suggestedSubstitutes = missingEssentialItems.Count == 1
+                ? FindCompatibleSubstitutes(missingEssentialItems[0].Ingredient, availableIngredients)
+                : [];
+
             string matchType = missingEssential.Count switch
             {
                 0 => "EXACT",
@@ -74,7 +89,8 @@ public class RecipeMatcher : IRecipeMatcher
                 MatchPercentage: matchPercentage,
                 MissingIngredients: missingEssential,
                 OptionalMissingGarnishes: missingGarnishes,
-                MatchSummaryBadge: badgeText
+                MatchSummaryBadge: badgeText,
+                SuggestedSubstitutes: suggestedSubstitutes
             ));
         }
 
@@ -83,6 +99,77 @@ public class RecipeMatcher : IRecipeMatcher
             .ThenByDescending(r => r.MatchPercentage)
             .ThenBy(r => r.Name)
             .ToList();
+    }
+
+    private static IReadOnlyList<IngredientSubstituteDto> FindCompatibleSubstitutes(
+        Ingredient missing,
+        IReadOnlyCollection<Ingredient> availableIngredients)
+    {
+        if (string.IsNullOrWhiteSpace(missing.SubCategory) ||
+            missing.SubCategory.Equals("Generic", StringComparison.OrdinalIgnoreCase) ||
+            missing.SubCategory.Equals("Spirit", StringComparison.OrdinalIgnoreCase) ||
+            missing.SubCategory.Equals("Mixer", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        var substitutes = new List<IngredientSubstituteDto>();
+        string missingFlavor = missing.Flavor?.Trim() ?? string.Empty;
+
+        foreach (var candidate in availableIngredients)
+        {
+            if (!string.Equals(candidate.SubCategory, missing.SubCategory, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            string candidateFlavor = candidate.Flavor?.Trim() ?? string.Empty;
+            (bool isCompatible, string compatibility, string? note) = EvaluateFlavorCompatibility(
+                missingFlavor,
+                candidateFlavor,
+                missing.Name,
+                candidate.Name);
+
+            if (!isCompatible)
+                continue;
+
+            substitutes.Add(new IngredientSubstituteDto(
+                missing.Id,
+                FormatRequirementName(missing),
+                candidate.Id,
+                candidate.Name,
+                compatibility,
+                note));
+        }
+
+        return substitutes.Take(3).ToList();
+    }
+
+    private static (bool IsCompatible, string Compatibility, string? Note) EvaluateFlavorCompatibility(
+        string requiredFlavor,
+        string candidateFlavor,
+        string requiredName,
+        string candidateName)
+    {
+        if (string.IsNullOrEmpty(requiredFlavor) && !string.IsNullOrEmpty(candidateFlavor))
+        {
+            return (true, "Medium", $"{candidateName} adds a {candidateFlavor.ToLowerInvariant()} twist.");
+        }
+
+        if (!string.IsNullOrEmpty(requiredFlavor) && string.IsNullOrEmpty(candidateFlavor))
+        {
+            return (true, "Medium", $"Neutral {candidateName} can stand in for {requiredName} (adjust garnish if needed).");
+        }
+
+        foreach (var family in CompatibleFlavorFamilies)
+        {
+            bool reqInFamily = family.Any(f => requiredFlavor.Contains(f, StringComparison.OrdinalIgnoreCase));
+            bool candInFamily = family.Any(f => candidateFlavor.Contains(f, StringComparison.OrdinalIgnoreCase));
+            if (reqInFamily && candInFamily)
+            {
+                return (true, "High", $"Similar {family[0]} profile to {requiredName}.");
+            }
+        }
+
+        return (false, "Excluded", null);
     }
 
     private static string FormatRequirementName(Ingredient ing)

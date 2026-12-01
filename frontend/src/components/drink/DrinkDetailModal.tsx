@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { canManageCocktails, isAdmin as isAdminUser } from '@/utils/auth';
 import { formatVolume } from '@/utils/units';
 import { BottleStrengthMeter } from './BottleStrengthMeter';
+import { TasteRadarChart } from './TasteRadarChart';
 import { PaginationControls } from '@/components/common/PaginationControls';
 import { ModalShell } from '@/components/common/ModalShell';
 import { ConfirmDialogModal } from '@/components/common/ConfirmDialogModal';
@@ -49,6 +50,12 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
     const queryClient = useQueryClient();
     const [rating, setRating] = useState<number>(5);
     const [comment, setComment] = useState('');
+    const [includeTasteRatings, setIncludeTasteRatings] = useState(false);
+    const [tasteSweet, setTasteSweet] = useState(3);
+    const [tasteSour, setTasteSour] = useState(3);
+    const [tasteBitter, setTasteBitter] = useState(3);
+    const [tasteBoozy, setTasteBoozy] = useState(3);
+    const [tasteRefreshing, setTasteRefreshing] = useState(3);
     const [reviewsPage, setReviewsPage] = useState(1);
     const [isDeletingDrink, setIsDeletingDrink] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -67,9 +74,18 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
     const totalReviewsCount = pagedReviews?.totalCount ?? 0;
 
     const reviewMutation = useMutation({
-        mutationFn: () => drinksApi.upsertReview(drink!.id, rating, comment.trim() || undefined),
+        mutationFn: () =>
+            drinksApi.upsertReview(
+                drink!.id,
+                rating,
+                comment.trim() || undefined,
+                includeTasteRatings
+                    ? { tasteSweet, tasteSour, tasteBitter, tasteBoozy, tasteRefreshing }
+                    : undefined
+            ),
         onSuccess: () => {
             setComment('');
+            setIncludeTasteRatings(false);
             queryClient.invalidateQueries({ queryKey: ['drink-reviews', drink?.id] });
             queryClient.invalidateQueries({ queryKey: ['drinks-catalog-infinite'] });
             queryClient.invalidateQueries({ queryKey: queryKeys.gamification.passport() });
@@ -223,6 +239,10 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
                         abvPercent={drink.metrics.abvPercent}
                     />
 
+                    {drink.tasteProfile && (
+                        <TasteRadarChart profile={drink.tasteProfile} compact />
+                    )}
+
                     {/* Ingredients List */}
                     <section className="space-y-3">
                         <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
@@ -330,6 +350,43 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
                                     ))}
                                 </div>
                             </div>
+
+                            <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={includeTasteRatings}
+                                    onChange={(e) => setIncludeTasteRatings(e.target.checked)}
+                                    className="accent-red-600 w-3.5 h-3.5 rounded"
+                                />
+                                <span>Add 5-axis taste profile ratings (optional)</span>
+                            </label>
+
+                            {includeTasteRatings && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                    {[
+                                        { label: 'Sweet', value: tasteSweet, set: setTasteSweet },
+                                        { label: 'Sour', value: tasteSour, set: setTasteSour },
+                                        { label: 'Bitter', value: tasteBitter, set: setTasteBitter },
+                                        { label: 'Boozy', value: tasteBoozy, set: setTasteBoozy },
+                                        { label: 'Refreshing', value: tasteRefreshing, set: setTasteRefreshing },
+                                    ].map((axis) => (
+                                        <label key={axis.label} className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+                                            <span className="w-20 font-semibold">{axis.label}</span>
+                                            <input
+                                                type="range"
+                                                min={1}
+                                                max={5}
+                                                value={axis.value}
+                                                onChange={(e) => axis.set(Number(e.target.value))}
+                                                className="flex-1 accent-red-600"
+                                            />
+                                            <span className="w-5 text-right font-bold tabular-nums text-zinc-200">
+                                                {axis.value}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                            )}
 
                             <div className="flex gap-2">
                                 <input

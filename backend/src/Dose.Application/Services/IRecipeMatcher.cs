@@ -10,6 +10,15 @@ public record MissingIngredientDto(
     string? Flavor
 );
 
+public record IngredientSubstituteDto(
+    Guid MissingIngredientId,
+    string MissingIngredientName,
+    Guid SubstituteIngredientId,
+    string SubstituteIngredientName,
+    string Compatibility,
+    string? Note
+);
+
 public record DrinkMatchResultDto(
     Guid DrinkId,
     string Name,
@@ -20,7 +29,8 @@ public record DrinkMatchResultDto(
     int MatchPercentage,
     IReadOnlyList<MissingIngredientDto> MissingIngredients,
     IReadOnlyList<string> OptionalMissingGarnishes,
-    string MatchSummaryBadge
+    string MatchSummaryBadge,
+    IReadOnlyList<IngredientSubstituteDto>? SuggestedSubstitutes = null
 );
 
 public interface IRecipeMatcher

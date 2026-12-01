@@ -47,6 +47,7 @@ public class DrinksEndpoints : IEndpoint
             int? pageSize,
             string? search,
             string? glassType,
+            string? tastePreset,
             ICurrentUserService currentUserService,
             IApplicationDbContext context,
             CancellationToken ct) =>
@@ -64,13 +65,26 @@ public class DrinksEndpoints : IEndpoint
                 query = query.Where(d => d.GlassType != null && d.GlassType.ToLower() == g);
             }
 
+            if (!string.IsNullOrWhiteSpace(tastePreset))
+            {
+                query = tastePreset.Trim().ToLowerInvariant() switch
+                {
+                    "bitter-boozy" => query.Where(d => d.TasteProfile.Bitter >= 40 && d.TasteProfile.Boozy >= 45),
+                    "fresh-citrusy" => query.Where(d => d.TasteProfile.Refreshing >= 50 || d.TasteProfile.Sour >= 45),
+                    "sweet-fruity" => query.Where(d => d.TasteProfile.Sweet >= 50),
+                    "light-crisp" => query.Where(d => d.TasteProfile.Boozy <= 35 && d.TasteProfile.Refreshing >= 45),
+                    "spirit-forward" => query.Where(d => d.TasteProfile.Boozy >= 60),
+                    _ => query
+                };
+            }
+
             if (!string.IsNullOrWhiteSpace(search))
             {
-                string s = search.Trim().ToLowerInvariant();
+                string s = search.Trim();
                 query = query.Where(d =>
-                    d.Name.ToLower().Contains(s) ||
-                    d.Description.ToLower().Contains(s) ||
-                    (d.GlassType != null && d.GlassType.ToLower().Contains(s)));
+                    EF.Functions.ILike(d.Name, $"%{s}%") ||
+                    EF.Functions.ILike(d.Description, $"%{s}%") ||
+                    (d.GlassType != null && EF.Functions.ILike(d.GlassType, $"%{s}%")));
             }
 
             int totalCount = await query.CountAsync(ct);
@@ -98,7 +112,8 @@ public class DrinksEndpoints : IEndpoint
                     d.IsPublished,
                     d.CreatedByUserId,
                     d.IsLockedByCreator,
-                    d.CachedKcal
+                    d.CachedKcal,
+                    d.TasteProfile
                 })
                 .ToListAsync(ct);
 
@@ -122,7 +137,13 @@ public class DrinksEndpoints : IEndpoint
                     d.IsLockedByCreator,
                     CanEdit: canManage,
                     CanDelete: canManage,
-                    EstimatedKcal: d.CachedKcal
+                    EstimatedKcal: d.CachedKcal,
+                    TasteProfile: new TasteProfileDto(
+                        d.TasteProfile.Sweet,
+                        d.TasteProfile.Sour,
+                        d.TasteProfile.Bitter,
+                        d.TasteProfile.Boozy,
+                        d.TasteProfile.Refreshing)
                 );
             }).ToList();
 
@@ -206,7 +227,14 @@ public class DrinksEndpoints : IEndpoint
                 drink.CreatedByUserId,
                 drink.IsLockedByCreator,
                 CanEdit: canManage,
-                CanDelete: canManage
+                CanDelete: canManage,
+                TasteProfile: new TasteProfileDto(
+                    drink.TasteProfile.Sweet,
+                    drink.TasteProfile.Sour,
+                    drink.TasteProfile.Bitter,
+                    drink.TasteProfile.Boozy,
+                    drink.TasteProfile.Refreshing),
+                PreparationStyle: drink.PreparationStyle.ToString()
             );
 
             return Results.Ok(detail);

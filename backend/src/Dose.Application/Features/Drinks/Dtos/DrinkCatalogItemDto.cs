@@ -1,5 +1,13 @@
 ﻿namespace Dose.Application.Features.Drinks.Dtos;
 
+public record TasteProfileDto(
+    short Sweet,
+    short Sour,
+    short Bitter,
+    short Boozy,
+    short Refreshing
+);
+
 public record DrinkCatalogItemDto(
     Guid Id,
     string Name,
@@ -16,5 +24,6 @@ public record DrinkCatalogItemDto(
     bool IsLockedByCreator = false,
     bool CanEdit = false,
     bool CanDelete = false,
-    int EstimatedKcal = 0
+    int EstimatedKcal = 0,
+    TasteProfileDto? TasteProfile = null
 );

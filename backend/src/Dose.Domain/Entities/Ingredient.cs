@@ -13,6 +13,10 @@ public class Ingredient : BaseEntity
     public bool IsAvailableInBar { get; private set; } = true;
     public string? Description { get; private set; }
     public string? ImageUrl { get; private set; }
+    public short TasteSweetness { get; private set; }
+    public short TasteSourness { get; private set; }
+    public short TasteBitterness { get; private set; }
+    public short TasteFreshness { get; private set; }
 
     // Navigation properties
     public virtual ICollection<DrinkIngredient> DrinkIngredients { get; private set; } = new List<DrinkIngredient>();
@@ -68,7 +72,42 @@ public class Ingredient : BaseEntity
         SubCategory = subCategory.Trim();
         Flavor = string.IsNullOrWhiteSpace(flavor) ? null : flavor.Trim();
         Abv = Math.Round(abv, 2);
+        ApplyDefaultTasteNotes();
         UpdateTimestamp();
+    }
+
+    public void SetTasteNotes(short sweetness, short sourness, short bitterness, short freshness)
+    {
+        TasteSweetness = (short)Math.Clamp((int)sweetness, 0, 100);
+        TasteSourness = (short)Math.Clamp((int)sourness, 0, 100);
+        TasteBitterness = (short)Math.Clamp((int)bitterness, 0, 100);
+        TasteFreshness = (short)Math.Clamp((int)freshness, 0, 100);
+        UpdateTimestamp();
+    }
+
+    private void ApplyDefaultTasteNotes()
+    {
+        string text = $"{Name} {SubCategory} {Flavor}".ToLowerInvariant();
+
+        short sweet = Category switch
+        {
+            IngredientCategory.Syrup => 90,
+            IngredientCategory.Liqueur => 65,
+            IngredientCategory.Mixer => 40,
+            IngredientCategory.Wine => 35,
+            _ => 10
+        };
+        short sour = (text.Contains("lemon") || text.Contains("lime") || text.Contains("citrus") || text.Contains("sour") || text.Contains("grapefruit")) ? (short)85 : (short)5;
+        short bitter = (text.Contains("bitter") || text.Contains("campari") || text.Contains("aperol") || text.Contains("amaro") || text.Contains("fernet") || text.Contains("vermouth") || text.Contains("tonic") || text.Contains("espresso") || text.Contains("coffee")) ? (short)80 : (short)10;
+        short fresh = (Category is IngredientCategory.Mixer or IngredientCategory.Garnish || text.Contains("mint") || text.Contains("soda") || text.Contains("tonic") || text.Contains("cucumber") || text.Contains("ginger")) ? (short)80 : (short)20;
+
+        if (text.Contains("cola") || text.Contains("grenadine") || text.Contains("honey") || text.Contains("cream") || text.Contains("pineapple") || text.Contains("cranberry") || text.Contains("orange"))
+            sweet = Math.Max(sweet, (short)70);
+
+        TasteSweetness = sweet;
+        TasteSourness = sour;
+        TasteBitterness = bitter;
+        TasteFreshness = fresh;
     }
     
     public bool MatchesRequirement(Ingredient requiredIngredient)

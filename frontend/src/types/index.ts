@@ -148,6 +148,7 @@ export interface DrinkCatalogItem {
     canEdit?: boolean;
     canDelete?: boolean;
     estimatedKcal?: number;
+    tasteProfile?: TasteProfile | null;
 }
 
 export interface DrinkIngredientDetail {
@@ -189,6 +190,8 @@ export interface DrinkDetail {
     isLockedByCreator?: boolean;
     canEdit?: boolean;
     canDelete?: boolean;
+    tasteProfile?: TasteProfile | null;
+    preparationStyle?: string | null;
 }
 
 export interface ReviewItem {
@@ -210,6 +213,23 @@ export interface MissingIngredient {
     flavor?: string | null;
 }
 
+export interface TasteProfile {
+    sweet: number;
+    sour: number;
+    bitter: number;
+    boozy: number;
+    refreshing: number;
+}
+
+export interface IngredientSubstitute {
+    missingIngredientId: string;
+    missingIngredientName: string;
+    substituteIngredientId: string;
+    substituteIngredientName: string;
+    compatibility: 'High' | 'Medium' | string;
+    note?: string | null;
+}
+
 export interface DrinkMatchResult {
     drinkId: string;
     name: string;
@@ -221,6 +241,7 @@ export interface DrinkMatchResult {
     missingIngredients: MissingIngredient[];
     optionalMissingGarnishes: string[];
     matchSummaryBadge: string;
+    suggestedSubstitutes?: IngredientSubstitute[];
 }
 
 export interface CustomIngredientDose {

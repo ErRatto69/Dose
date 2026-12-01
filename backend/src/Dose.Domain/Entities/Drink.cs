@@ -13,6 +13,9 @@ public class Drink : BaseEntity
     public string? ImageUrl { get; private set; }
     public bool IsPublished { get; private set; } = true;
     public bool IsLockedByCreator { get; private set; } = false;
+    public PreparationStyle PreparationStyle { get; private set; } = PreparationStyle.Built;
+    public TasteProfile TasteProfile { get; private set; } = TasteProfile.Default;
+    public int TasteRatingCount { get; private set; }
 
     // Metriche calcolate e cachate
     public decimal CachedTotalVolumeCl { get; private set; }
@@ -91,6 +94,19 @@ public class Drink : BaseEntity
     public void SetPublished(bool isPublished)
     {
         IsPublished = isPublished;
+        UpdateTimestamp();
+    }
+
+    public void SetPreparationStyle(PreparationStyle style)
+    {
+        PreparationStyle = style;
+        UpdateTimestamp();
+    }
+
+    public void UpdateTasteProfile(TasteProfile profile, int ratingCount)
+    {
+        TasteProfile = profile;
+        TasteRatingCount = Math.Max(0, ratingCount);
         UpdateTimestamp();
     }
     

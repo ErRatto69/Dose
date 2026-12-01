@@ -19,6 +19,7 @@ export const drinksApi = {
         pageSize?: number;
         search?: string;
         glassType?: string;
+        tastePreset?: string;
     }): Promise<PagedResult<DrinkCatalogItem>> => {
         const { data } = await axiosClient.get<PagedResult<DrinkCatalogItem>>('/drinks', {
             params,
@@ -80,8 +81,23 @@ export const drinksApi = {
         return data;
     },
 
-    upsertReview: async (drinkId: string, rating: number, comment?: string): Promise<void> => {
-        await axiosClient.post(`/drinks/${drinkId}/reviews`, { rating, comment });
+    upsertReview: async (
+        drinkId: string,
+        rating: number,
+        comment?: string,
+        tasteRatings?: {
+            tasteSweet?: number;
+            tasteSour?: number;
+            tasteBitter?: number;
+            tasteBoozy?: number;
+            tasteRefreshing?: number;
+        }
+    ): Promise<void> => {
+        await axiosClient.post(`/drinks/${drinkId}/reviews`, {
+            rating,
+            comment,
+            ...tasteRatings,
+        });
     },
 
     deleteReview: async (reviewId: string): Promise<void> => {

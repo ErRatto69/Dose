@@ -51,6 +51,7 @@ export const CatalogPage: React.FC = () => {
 
     const [isCreateIngredientOpen, setIsCreateIngredientOpen] = useState(false);
     const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+    const [selectedTastePreset, setSelectedTastePreset] = useState<string>('');
 
     const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -84,12 +85,13 @@ export const CatalogPage: React.FC = () => {
         fetchNextPage,
         refetch,
     } = useInfiniteQuery({
-        queryKey: ['drinks-catalog-infinite', debouncedSearch],
+        queryKey: ['drinks-catalog-infinite', debouncedSearch, selectedTastePreset],
         queryFn: ({ pageParam = 1 }) =>
             drinksApi.getCatalog({
                 pageNumber: Number(pageParam),
                 pageSize,
                 search: debouncedSearch.trim() || undefined,
+                tastePreset: selectedTastePreset || undefined,
             }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) =>
@@ -252,6 +254,39 @@ export const CatalogPage: React.FC = () => {
                                         aria-hidden="true"
                                     />
                                 )}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {/* Taste Profile Filter Chips */}
+                <div
+                    className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+                    role="group"
+                    aria-label="Filter by taste profile"
+                >
+                    {[
+                        { label: 'All Profiles', value: '' },
+                        { label: 'Bitter & Boozy', value: 'bitter-boozy' },
+                        { label: 'Fresh & Citrusy', value: 'fresh-citrusy' },
+                        { label: 'Sweet & Fruity', value: 'sweet-fruity' },
+                        { label: 'Light & Crisp', value: 'light-crisp' },
+                        { label: 'Spirit-Forward', value: 'spirit-forward' },
+                    ].map((preset) => {
+                        const active = selectedTastePreset === preset.value;
+                        return (
+                            <button
+                                key={preset.label}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setSelectedTastePreset(preset.value)}
+                                className={`min-h-[34px] px-3 rounded-full text-xs font-bold shrink-0 whitespace-nowrap border transition-colors ${
+                                    active
+                                        ? 'bg-red-600/20 border-red-500/45 text-red-200'
+                                        : 'bg-[#111114] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                                }`}
+                            >
+                                {preset.label}
                             </button>
                         );
                     })}
