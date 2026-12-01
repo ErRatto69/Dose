@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddSingleton<IRecipeMatcher, RecipeMatcher>();
         services.AddSingleton<IMonthlyBadgeCalculator, MonthlyBadgeCalculator>();
         services.AddSingleton<ITasteProfileCalculator, TasteProfileCalculator>();
+        services.AddSingleton<IBatchPlannerService, BatchPlannerService>();
 
         return services;
     }

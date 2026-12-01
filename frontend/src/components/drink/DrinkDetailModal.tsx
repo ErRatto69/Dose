@@ -56,6 +56,7 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
     const [tasteBitter, setTasteBitter] = useState(3);
     const [tasteBoozy, setTasteBoozy] = useState(3);
     const [tasteRefreshing, setTasteRefreshing] = useState(3);
+    const [batchMultiplier, setBatchMultiplier] = useState(1);
     const [reviewsPage, setReviewsPage] = useState(1);
     const [isDeletingDrink, setIsDeletingDrink] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -243,12 +244,42 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
                         <TasteRadarChart profile={drink.tasteProfile} compact />
                     )}
 
-                    {/* Ingredients List */}
+                    {/* Ingredients List + Batch Multiplier & Dilution */}
                     <section className="space-y-3">
-                        <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-                            <Wine className="w-4 h-4 text-red-400" aria-hidden="true" />
-                            <span>Recipe Ingredients ({drink.ingredients.length})</span>
-                        </h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
+                                <Wine className="w-4 h-4 text-red-400" aria-hidden="true" />
+                                <span>Recipe Ingredients ({drink.ingredients.length})</span>
+                            </h3>
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-bold text-zinc-400">Batch:</span>
+                                {[1, 4, 8, 12].map((mult) => (
+                                    <button
+                                        key={mult}
+                                        type="button"
+                                        onClick={() => setBatchMultiplier(mult)}
+                                        className={`min-h-[28px] px-2 rounded-lg text-[11px] font-bold tabular-nums border dose-press ${
+                                            batchMultiplier === mult
+                                                ? 'bg-red-600 border-red-500 text-white'
+                                                : 'bg-[#0c0c0f] border-white/10 text-zinc-400 hover:text-white'
+                                        }`}
+                                    >
+                                        {mult}×
+                                    </button>
+                                ))}
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={20}
+                                    aria-label="Custom batch servings multiplier"
+                                    value={batchMultiplier}
+                                    onChange={(e) =>
+                                        setBatchMultiplier(Math.max(1, Math.min(20, Number(e.target.value) || 1)))
+                                    }
+                                    className="w-14 min-h-[28px] px-2 rounded-lg bg-[#0c0c0f] border border-white/10 text-xs font-bold text-white tabular-nums text-center"
+                                />
+                            </div>
+                        </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             {drink.ingredients.map((ing) => (
                                 <div
@@ -277,7 +308,7 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
                                     <div className="text-right shrink-0">
                                         {ing.amountCl > 0 ? (
                                             <span className="tabular-nums font-extrabold text-sm text-red-400">
-                                                {formatVolume(ing.amountCl, preferredUnit)}
+                                                {formatVolume(ing.amountCl * batchMultiplier, preferredUnit)}
                                             </span>
                                         ) : (
                                             <span className="text-xs font-medium text-zinc-400">
@@ -293,6 +324,32 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
                                 </div>
                             ))}
                         </div>
+
+                        {batchMultiplier > 1 && (() => {
+                            const style = drink.preparationStyle ?? 'Built';
+                            const ratio =
+                                style === 'Shaken'
+                                    ? 0.25
+                                    : style === 'Stirred'
+                                      ? 0.2
+                                      : style === 'Blended'
+                                        ? 0.3
+                                        : style === 'Layered'
+                                          ? 0
+                                          : 0.1;
+                            const baseCl = drink.metrics.totalVolumeCl * batchMultiplier;
+                            const dilutionCl = baseCl * ratio;
+                            return dilutionCl > 0 ? (
+                                <div className="p-3 rounded-xl bg-sky-950/35 border border-sky-500/30 flex items-center justify-between gap-2 text-xs">
+                                    <span className="text-sky-200 font-semibold">
+                                        Recommended Ice Dilution ({style} · {Math.round(ratio * 100)}%)
+                                    </span>
+                                    <span className="font-extrabold text-sky-300 tabular-nums shrink-0">
+                                        + {formatVolume(dilutionCl, preferredUnit)} chilled water
+                                    </span>
+                                </div>
+                            ) : null;
+                        })()}
                     </section>
 
                     {/* Preparation Steps */}

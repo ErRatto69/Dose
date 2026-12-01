@@ -7,6 +7,7 @@ import { BottleStrengthMeter } from '@/components/drink/BottleStrengthMeter';
 import { DrinkThumbnail } from '@/components/drink/DrinkThumbnail';
 import { DoseCustomizerModal } from '@/components/drink/DoseCustomizerModal';
 import { DrinkDetailModal } from '@/components/drink/DrinkDetailModal';
+import { BatchPlannerModal } from '@/components/drink/BatchPlannerModal';
 import {
     Check,
     Sparkles,
@@ -17,6 +18,7 @@ import {
     Eye,
     Loader2,
     Trash2,
+    Wine,
 } from 'lucide-react';
 
 const CATEGORY_TABS: Array<{ label: string; value: 'ALL' | IngredientCategory }> = [
@@ -36,6 +38,7 @@ export const CabinetMatcherPage: React.FC = () => {
     const [manualMatchResults, setManualMatchResults] = useState<DrinkMatchResult[] | null>(null);
     const [isMatching, setIsMatching] = useState(false);
     const [matchError, setMatchError] = useState<string | null>(null);
+    const [isBatchPlannerOpen, setIsBatchPlannerOpen] = useState(false);
     const [viewedDrink, setViewedDrink] = useState<DrinkDetail | null>(null);
     const [mobilePane, setMobilePane] = useState<'shelf' | 'matches'>('shelf');
 
@@ -159,6 +162,14 @@ export const CabinetMatcherPage: React.FC = () => {
                             <span>Find Drinks ({selectedIngredientIds.size})</span>
                         </>
                     )}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setIsBatchPlannerOpen(true)}
+                    className="min-h-[42px] px-4 rounded-full bg-[#18181d] hover:bg-white/[0.08] border border-white/10 text-xs font-bold text-zinc-200 inline-flex items-center justify-center gap-1.5 shrink-0 dose-press"
+                >
+                    <Wine className="w-4 h-4 text-red-400" aria-hidden="true" />
+                    <span>Batch Planner</span>
                 </button>
             </section>
 
@@ -533,6 +544,10 @@ export const CabinetMatcherPage: React.FC = () => {
                 onDrinkNow={(detail) => openModal(detail)}
             />
             <DoseCustomizerModal onSuccessLogged={handleMatch} />
+            <BatchPlannerModal
+                isOpen={isBatchPlannerOpen}
+                onClose={() => setIsBatchPlannerOpen(false)}
+            />
         </div>
     );
 };

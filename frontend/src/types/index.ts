@@ -660,3 +660,49 @@ export interface PartyOrder {
     createdAt: string;
     servedAtUtc?: string | null;
 }
+
+// ==========================================
+// Batch Calculator & Group Batch Planner
+// ==========================================
+export type BatchMode = 'Random' | 'Friends';
+
+export interface BatchRecommendRequest {
+    mode: BatchMode;
+    headcount: number;
+    useMyCabinetOnly: boolean;
+    friendUserIds?: string[];
+}
+
+export interface BatchScaledIngredient {
+    name: string;
+    category: string;
+    singleServingCl: number;
+    batchTotalCl: number;
+    displayUnitNote?: string | null;
+    isOptional: boolean;
+}
+
+export interface BatchDrinkRecommendation {
+    drinkId: string;
+    name: string;
+    imageUrl?: string | null;
+    glassType?: string | null;
+    preparationStyle: string;
+    cachedAbv: number;
+    servings: number;
+    preDilutionVolumeCl: number;
+    dilutionWaterCl: number;
+    totalBatchVolumeCl: number;
+    matchScore: number;
+    matchReasons: string[];
+    scaledIngredients: BatchScaledIngredient[];
+}
+
+export interface BatchRecommendResponse {
+    mode: BatchMode;
+    headcount: number;
+    usedCabinetFilter: boolean;
+    friendsAnalyzedCount: number;
+    groupTasteHighlights: string[];
+    recommendations: BatchDrinkRecommendation[];
+}
