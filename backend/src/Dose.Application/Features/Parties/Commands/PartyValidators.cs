@@ -22,6 +22,19 @@ public class CreatePartyRequestValidator : AbstractValidator<CreatePartyRequestD
     }
 }
 
+public class UpdatePartyRequestValidator : AbstractValidator<UpdatePartyRequestDto>
+{
+    public UpdatePartyRequestValidator()
+    {
+        RuleFor(x => x.Name)
+            .NotEmpty().WithMessage("Party name is required.")
+            .MaximumLength(100).WithMessage("Party name must not exceed 100 characters.");
+
+        RuleFor(x => x.Description)
+            .MaximumLength(400).WithMessage("Description must not exceed 400 characters.");
+    }
+}
+
 public class JoinPartyByCodeRequestValidator : AbstractValidator<JoinPartyByCodeRequestDto>
 {
     public JoinPartyByCodeRequestValidator()

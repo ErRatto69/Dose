@@ -67,6 +67,10 @@ public record CreatePartyRequestDto(
     DateTimeOffset? ScheduledStartUtc,
     int? MaxParticipants);
 
+public record UpdatePartyRequestDto(
+    string Name,
+    string? Description);
+
 public record JoinPartyByCodeRequestDto(
     string InviteCode,
     bool ShareSafetyStatusWithBartender = true);

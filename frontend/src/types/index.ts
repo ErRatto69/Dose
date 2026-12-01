@@ -706,3 +706,11 @@ export interface BatchRecommendResponse {
     groupTasteHighlights: string[];
     recommendations: BatchDrinkRecommendation[];
 }
+
+export type RouletteStrengthTier = 'All' | 'Light' | 'Medium' | 'Strong';
+
+export interface RouletteResponse {
+    winner: DrinkCatalogItem | null;
+    reelCandidates: DrinkCatalogItem[];
+    totalMatchingCount: number;
+}

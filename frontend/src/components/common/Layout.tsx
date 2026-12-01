@@ -259,9 +259,9 @@ export const Layout: React.FC = () => {
             <div className="flex-1 flex flex-col min-w-0 md:pl-60">
                 {/* Flush Translucent Top Bar */}
                 <header className="sticky top-0 z-30 bg-[#09090b]/85 border-b border-white/[0.07] backdrop-blur-xl pt-[env(safe-area-inset-top)]">
-                    <div className="max-w-6xl mx-auto h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2">
+                    <div className="max-w-6xl mx-auto min-h-14 py-1.5 px-3 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-2">
                         {/* Left: Mobile Logo + Live BAC Pill */}
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                             <NavLink
                                 to="/drinks"
                                 className="md:hidden flex items-center gap-2 shrink-0 rounded-xl py-1"
@@ -290,17 +290,17 @@ export const Layout: React.FC = () => {
                                 <Link
                                     to="/bac"
                                     aria-label={`Live BAC ${currentBac.toFixed(2)} grams per liter`}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#111114] hover:bg-[#18181d] border ${bacStyle.border} text-xs font-bold tabular-nums dose-press shrink-0`}
+                                    className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-[#111114] hover:bg-[#18181d] border ${bacStyle.border} text-[11px] sm:text-xs font-bold tabular-nums dose-press shrink-0`}
                                 >
-                                    <span className={`w-2 h-2 rounded-full ${bacStyle.dot}`} aria-hidden="true" />
+                                    <span className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${bacStyle.dot}`} aria-hidden="true" />
                                     <span className={bacStyle.text}>{currentBac.toFixed(2)}</span>
-                                    <span className="text-zinc-400 font-semibold text-[11px]">g/L</span>
+                                    <span className="text-zinc-400 font-semibold text-[10px] sm:text-[11px]">g/L</span>
                                 </Link>
                             )}
                         </div>
 
-                        {/* Right: Active Party Pill (Desktop) + Social Sheet (Mobile) + Notifications + Water + Quick Pour */}
-                        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        {/* Right: Active Party Pill (Desktop) + Social/Menu Sheet (Mobile) + Notifications + Water + Quick Pour */}
+                        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                             {activeJoinedParty && (
                                 <Link
                                     to={`/parties/${activeJoinedParty.id}`}
@@ -315,7 +315,7 @@ export const Layout: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setIsSocialSheetOpen(true)}
-                                aria-label="Open Social and Party menu"
+                                aria-label="Open Social, Party, and Host menu"
                                 className={`md:hidden relative w-9 h-9 rounded-full border flex items-center justify-center dose-press ${
                                     activeJoinedParty
                                         ? 'bg-red-600/15 border-red-500/45 text-red-300'
@@ -345,26 +345,15 @@ export const Layout: React.FC = () => {
                                 )}
                             </button>
 
-                            {hasAdminAccess && (
-                                <button
-                                    type="button"
-                                    onClick={() => setIsAdminSheetOpen(true)}
-                                    aria-label="Open Host Admin menu"
-                                    className="md:hidden w-9 h-9 rounded-full bg-[#111114] border border-white/10 text-red-400 flex items-center justify-center dose-press"
-                                >
-                                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                                </button>
-                            )}
-
                             <button
                                 type="button"
                                 onClick={() => setIsWaterModalOpen(true)}
                                 aria-label={`Log water hydration, current 12-hour intake ${waterDisplay}`}
-                                className="min-h-[36px] sm:min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-sky-950/65 hover:bg-sky-900/75 border border-sky-500/35 text-sky-200 font-bold text-xs flex items-center gap-1 dose-press"
+                                className="h-9 sm:min-h-[38px] px-2 sm:px-3.5 rounded-full bg-sky-950/65 hover:bg-sky-900/75 border border-sky-500/35 text-sky-200 font-bold text-[11px] sm:text-xs flex items-center gap-1 dose-press"
                             >
                                 <Droplets className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
                                 <span className="hidden sm:inline">Water</span>
-                                <span className="text-sky-300 text-[11px] font-bold tabular-nums">
+                                <span className="text-sky-300 text-[10px] sm:text-[11px] font-bold tabular-nums">
                                     {waterDisplay}
                                 </span>
                             </button>
@@ -372,7 +361,7 @@ export const Layout: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setIsQuickPourOpen(true)}
-                                className="min-h-[36px] sm:min-h-[38px] px-3 sm:px-4 rounded-full bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs flex items-center gap-1 border border-red-400/40 dose-press"
+                                className="h-9 sm:min-h-[38px] px-2.5 sm:px-4 rounded-full bg-red-600 hover:bg-red-500 text-white font-extrabold text-[11px] sm:text-xs flex items-center gap-1 border border-red-400/40 dose-press"
                             >
                                 <Zap className="w-3.5 h-3.5 fill-white shrink-0" aria-hidden="true" />
                                 <span className="hidden sm:inline">Quick Pour</span>
@@ -547,6 +536,28 @@ export const Layout: React.FC = () => {
                         </div>
                         <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
                     </NavLink>
+
+                    {hasAdminAccess && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setIsSocialSheetOpen(false);
+                                setIsAdminSheetOpen(true);
+                            }}
+                            className="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl border bg-[#0c0c0f] border-red-500/25 text-zinc-200 min-h-[56px] dose-press"
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-xl bg-[#111114] border border-red-500/35 flex items-center justify-center text-red-400 shrink-0">
+                                    <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="text-sm font-bold text-white">Host Console</div>
+                                    <div className="text-xs text-zinc-400">Users, reviews &amp; safety monitor</div>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
+                        </button>
+                    )}
                 </div>
             </ModalShell>
         </div>

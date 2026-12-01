@@ -8,6 +8,7 @@ import { DrinkThumbnail } from '@/components/drink/DrinkThumbnail';
 import { DoseCustomizerModal } from '@/components/drink/DoseCustomizerModal';
 import { DrinkDetailModal } from '@/components/drink/DrinkDetailModal';
 import { BatchPlannerModal } from '@/components/drink/BatchPlannerModal';
+import { SpeakeasyRouletteModal } from '@/components/drink/SpeakeasyRouletteModal';
 import {
     Check,
     Sparkles,
@@ -19,6 +20,7 @@ import {
     Loader2,
     Trash2,
     Wine,
+    Dices,
 } from 'lucide-react';
 
 const CATEGORY_TABS: Array<{ label: string; value: 'ALL' | IngredientCategory }> = [
@@ -39,6 +41,7 @@ export const CabinetMatcherPage: React.FC = () => {
     const [isMatching, setIsMatching] = useState(false);
     const [matchError, setMatchError] = useState<string | null>(null);
     const [isBatchPlannerOpen, setIsBatchPlannerOpen] = useState(false);
+    const [isRouletteOpen, setIsRouletteOpen] = useState(false);
     const [viewedDrink, setViewedDrink] = useState<DrinkDetail | null>(null);
     const [mobilePane, setMobilePane] = useState<'shelf' | 'matches'>('shelf');
 
@@ -170,6 +173,14 @@ export const CabinetMatcherPage: React.FC = () => {
                 >
                     <Wine className="w-4 h-4 text-red-400" aria-hidden="true" />
                     <span>Batch Planner</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setIsRouletteOpen(true)}
+                    className="min-h-[42px] px-4 rounded-full bg-red-600/15 hover:bg-red-600/25 border border-red-500/40 text-xs font-extrabold text-red-200 inline-flex items-center justify-center gap-1.5 shrink-0 dose-press"
+                >
+                    <Dices className="w-4 h-4 text-red-400" aria-hidden="true" />
+                    <span>Surprise Me</span>
                 </button>
             </section>
 
@@ -547,6 +558,12 @@ export const CabinetMatcherPage: React.FC = () => {
             <BatchPlannerModal
                 isOpen={isBatchPlannerOpen}
                 onClose={() => setIsBatchPlannerOpen(false)}
+            />
+            <SpeakeasyRouletteModal
+                isOpen={isRouletteOpen}
+                onClose={() => setIsRouletteOpen(false)}
+                defaultCabinetOnly
+                onSelectDrink={(drinkId, action) => handleOpenDrink(drinkId, action === 'pour' ? 'drink' : 'view')}
             />
         </div>
     );

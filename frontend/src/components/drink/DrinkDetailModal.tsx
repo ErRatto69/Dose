@@ -8,6 +8,7 @@ import { canManageCocktails, isAdmin as isAdminUser } from '@/utils/auth';
 import { formatVolume } from '@/utils/units';
 import { BottleStrengthMeter } from './BottleStrengthMeter';
 import { TasteRadarChart } from './TasteRadarChart';
+import { TastingCardModal } from './TastingCardModal';
 import { PaginationControls } from '@/components/common/PaginationControls';
 import { ModalShell } from '@/components/common/ModalShell';
 import { ConfirmDialogModal } from '@/components/common/ConfirmDialogModal';
@@ -24,6 +25,7 @@ import {
     Copy,
     Edit3,
     Lock,
+    Share2,
 } from 'lucide-react';
 
 interface DrinkDetailModalProps {
@@ -57,6 +59,7 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
     const [tasteBoozy, setTasteBoozy] = useState(3);
     const [tasteRefreshing, setTasteRefreshing] = useState(3);
     const [batchMultiplier, setBatchMultiplier] = useState(1);
+    const [isTastingCardOpen, setIsTastingCardOpen] = useState(false);
     const [reviewsPage, setReviewsPage] = useState(1);
     const [isDeletingDrink, setIsDeletingDrink] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -205,6 +208,15 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                 )}
+
+                <button
+                    type="button"
+                    onClick={() => setIsTastingCardOpen(true)}
+                    className="min-h-[42px] px-3 py-2 rounded-xl bg-[#0c0c0f] hover:bg-[#18181d] border border-white/[0.08] text-zinc-300 hover:text-white font-bold text-xs flex items-center gap-1.5 dose-press"
+                >
+                    <Share2 className="w-3.5 h-3.5 text-red-400" aria-hidden="true" />
+                    <span>Share Card</span>
+                </button>
             </div>
 
             <button
@@ -559,6 +571,25 @@ export const DrinkDetailModal: React.FC<DrinkDetailModalProps> = ({
                     }
                 }}
                 onCancel={() => setReviewIdToDelete(null)}
+            />
+
+            <TastingCardModal
+                isOpen={isTastingCardOpen}
+                onClose={() => setIsTastingCardOpen(false)}
+                cardData={
+                    isTastingCardOpen
+                        ? {
+                              drinkName: drink.name,
+                              imageUrl: drink.imageUrl,
+                              abvPercent: drink.metrics.abvPercent,
+                              volumeDisplay: formatVolume(drink.metrics.totalVolumeCl, preferredUnit),
+                              glassType: drink.glassType,
+                              rating: drink.averageRating > 0 ? Math.round(drink.averageRating) : rating,
+                              notes: comment.trim() || drink.description,
+                              ingredients: drink.ingredients.map((i) => i.name),
+                          }
+                        : null
+                }
             />
         </>
     );

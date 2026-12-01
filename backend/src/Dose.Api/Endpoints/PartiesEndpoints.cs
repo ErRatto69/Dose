@@ -270,7 +270,36 @@ public class PartiesEndpoints : IEndpoint
                 partyDrinks));
         });
 
-        // 4. Host activates a scheduled party early
+        // 4. Host updates party name/description
+        group.MapPut("/{partyId:guid}", async (
+            Guid partyId,
+            UpdatePartyRequestDto request,
+            ICurrentUserService currentUserService,
+            IApplicationDbContext context,
+            IValidator<UpdatePartyRequestDto> validator,
+            IDateTimeProvider dateTimeProvider,
+            ILiveNotificationPublisher livePublisher,
+            CancellationToken ct) =>
+        {
+            var validationResult = await validator.ValidateAsync(request, ct);
+            if (!validationResult.IsValid)
+                throw new ValidationException(validationResult.Errors);
+
+            var userId = currentUserService.UserId ?? throw new UnauthorizedException();
+            var party = await context.Parties.FirstOrDefaultAsync(p => p.Id == partyId, ct)
+                ?? throw new NotFoundException(nameof(Party), partyId);
+
+            if (party.HostUserId != userId)
+                throw new ForbiddenException("Only the party host can rename or edit this party.");
+
+            party.UpdateDetails(request.Name, request.Description, dateTimeProvider.UtcNow);
+            await context.SaveChangesAsync(ct);
+            await livePublisher.PublishPartyUpdatedAsync(partyId, party.Status.ToString(), ct);
+
+            return Results.NoContent();
+        });
+
+        // 4b. Host activates a scheduled party early
         group.MapPost("/{partyId:guid}/activate", async (
             Guid partyId,
             ICurrentUserService currentUserService,
@@ -792,6 +821,33 @@ public class PartiesEndpoints : IEndpoint
 
             return Results.Ok(fallback);
         });
+
+        // 15b. Upload image for a party drink (Host or Bartender)
+        group.MapPost("/{partyId:guid}/drinks/upload-image", async (
+            Guid partyId,
+            IFormFile? file,
+            ICurrentUserService currentUserService,
+            IApplicationDbContext context,
+            IDrinkImageStorageService imageStorageService,
+            CancellationToken ct) =>
+        {
+            var userId = currentUserService.UserId ?? throw new UnauthorizedException();
+            await EnsurePartyManagerAsync(context, partyId, userId, ct);
+
+            if (file == null || file.Length == 0)
+                return Results.BadRequest(new { error = "No file was uploaded." });
+            if (file.Length > 5 * 1024 * 1024)
+                return Results.BadRequest(new { error = "Image exceeds maximum allowed size of 5MB." });
+
+            await using var stream = file.OpenReadStream();
+            string? savedPath = await imageStorageService.SaveAndSanitizeUploadedImageAsync(stream, file.Length, ct);
+            if (string.IsNullOrWhiteSpace(savedPath))
+                return Results.BadRequest(new { error = "Uploaded file is not a valid JPEG, PNG, or WebP image." });
+
+            return Results.Ok(new { imageUrl = savedPath });
+        })
+        .DisableAntiforgery()
+        .RequireRateLimiting("upload-policy");
 
         // 16. Create ephemeral party-scoped drink
         group.MapPost("/{partyId:guid}/drinks", async (

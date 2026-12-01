@@ -8,6 +8,7 @@ import {
     Copy,
     Crown,
     LogOut,
+    Pencil,
     Play,
     Plus,
     Power,
@@ -26,12 +27,13 @@ import { drinksApi } from '@/api/drinks.api';
 import { queryKeys } from '@/api/queryKeys';
 import { ConfirmDialogModal } from '@/components/common/ConfirmDialogModal';
 import { ModalShell } from '@/components/common/ModalShell';
+import { CreateDrinkModal } from '@/components/drink/CreateDrinkModal';
 import { DrinkThumbnail } from '@/components/drink/DrinkThumbnail';
 import { usePartyRealtimeRoom } from '@/components/realtime/liveHubContext';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { formatVolume } from '@/utils/units';
-import type { CreateDrinkIngredientInput, FeaturedMenuItemInput, Ingredient } from '@/types';
+import type { FeaturedMenuItemInput } from '@/types';
 
 export const PartyRoomPage: React.FC = () => {
     const { partyId } = useParams<{ partyId: string }>();
@@ -56,18 +58,14 @@ export const PartyRoomPage: React.FC = () => {
     const [menuItems, setMenuItems] = useState<FeaturedMenuItemInput[]>([]);
     const [menuSearch, setMenuSearch] = useState('');
 
-    // Create Ephemeral Party Drink Modal
+    // Create Ephemeral Party Drink Modal (uses shared CreateDrinkModal)
     const [isAddDrinkOpen, setIsAddDrinkOpen] = useState(false);
-    const [drinkName, setDrinkName] = useState('');
-    const [drinkDesc, setDrinkDesc] = useState('');
-    const [drinkGlass, setDrinkGlass] = useState('Highball');
-    const [drinkSteps, setDrinkSteps] = useState('Pour over ice and stir gently.');
-    const [selectedIngId, setSelectedIngId] = useState('');
-    const [selectedIngCl, setSelectedIngCl] = useState('5');
-    const [drinkIngredients, setDrinkIngredients] = useState<
-        Array<CreateDrinkIngredientInput & { name: string }>
-    >([]);
-    const [drinkError, setDrinkError] = useState<string | null>(null);
+
+    // Edit Party Name/Description Modal
+    const [isEditPartyOpen, setIsEditPartyOpen] = useState(false);
+    const [editName, setEditName] = useState('');
+    const [editDesc, setEditDesc] = useState('');
+    const [editError, setEditError] = useState<string | null>(null);
 
     const { data: party, isLoading, isError } = useQuery({
         queryKey: queryKeys.parties.detail(partyId ?? ''),
@@ -107,12 +105,6 @@ export const PartyRoomPage: React.FC = () => {
                 search: menuSearch || undefined,
             }),
         enabled: isMenuModalOpen,
-    });
-
-    const { data: allIngredients = [] } = useQuery<Ingredient[]>({
-        queryKey: ['ingredients', 'all-for-party'],
-        queryFn: () => drinksApi.getAllIngredients(),
-        enabled: isAddDrinkOpen,
     });
 
     const invalidateParty = () => {
@@ -189,36 +181,22 @@ export const PartyRoomPage: React.FC = () => {
         },
     });
 
-    const createDrinkMutation = useMutation({
+    const updatePartyMutation = useMutation({
         mutationFn: () =>
-            partiesApi.createPartyDrink(partyId!, {
-                name: drinkName.trim(),
-                description: drinkDesc.trim(),
-                glassType: drinkGlass.trim() || undefined,
-                preparationSteps: drinkSteps
-                    .split('\n')
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                ingredients: drinkIngredients.map((ing, idx) => ({
-                    ingredientId: ing.ingredientId,
-                    amountCl: ing.amountCl,
-                    isOptional: false,
-                    sortOrder: idx + 1,
-                })),
+            partiesApi.updateParty(partyId!, {
+                name: editName.trim(),
+                description: editDesc.trim() || undefined,
             }),
         onSuccess: () => {
-            setIsAddDrinkOpen(false);
-            setDrinkName('');
-            setDrinkDesc('');
-            setDrinkIngredients([]);
-            setDrinkError(null);
+            setIsEditPartyOpen(false);
+            setEditError(null);
             invalidateParty();
         },
         onError: (err: unknown) => {
             const msg =
                 (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-                'Failed to create party drink.';
-            setDrinkError(msg);
+                'Failed to update party details.';
+            setEditError(msg);
         },
     });
 
@@ -299,25 +277,6 @@ export const PartyRoomPage: React.FC = () => {
         });
     };
 
-    const handleAddIngredient = () => {
-        if (!selectedIngId) return;
-        const ing = allIngredients.find((i) => i.id === selectedIngId);
-        const amount = Number(selectedIngCl);
-        if (!ing || !amount || amount <= 0) return;
-
-        setDrinkIngredients((prev) => [
-            ...prev,
-            {
-                ingredientId: ing.id,
-                name: ing.name,
-                amountCl: amount,
-                isOptional: false,
-                sortOrder: prev.length + 1,
-            },
-        ]);
-        setSelectedIngId('');
-    };
-
     return (
         <div className="space-y-8">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -380,6 +339,21 @@ export const PartyRoomPage: React.FC = () => {
                         <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-white leading-none">
                             {party.name.toUpperCase()}
                         </h1>
+                        {isHost && !isClosed && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEditName(party.name);
+                                    setEditDesc(party.description ?? '');
+                                    setEditError(null);
+                                    setIsEditPartyOpen(true);
+                                }}
+                                aria-label="Rename party"
+                                className="w-8 h-8 rounded-lg bg-[#0c0c0f] hover:bg-[#18181d] border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center dose-press"
+                            >
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                        )}
                         <span
                             className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                                 party.status === 'Active'
@@ -881,123 +855,69 @@ export const PartyRoomPage: React.FC = () => {
                 </div>
             </ModalShell>
 
-            {/* Add Ephemeral Party Drink Modal */}
-            <ModalShell
+            {/* Add Ephemeral Party Drink Modal (Shared Full Recipe Builder) */}
+            <CreateDrinkModal
                 isOpen={isAddDrinkOpen}
                 onClose={() => setIsAddDrinkOpen(false)}
-                title="ADD PARTY DRINK"
-                subtitle="Scoped exclusively to this party and deleted when it closes."
-                maxWidthClass="sm:max-w-lg"
+                partyId={partyId}
+            />
+
+            {/* Edit Party Name & Description Modal */}
+            <ModalShell
+                isOpen={isEditPartyOpen}
+                onClose={() => setIsEditPartyOpen(false)}
+                title="RENAME PARTY"
+                subtitle="Update your party title or notes."
+                maxWidthClass="sm:max-w-md"
             >
-                <div className="p-5 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!editName.trim()) return;
+                        updatePartyMutation.mutate();
+                    }}
+                    className="p-5 space-y-4"
+                >
+                    <div className="space-y-1.5">
+                        <label htmlFor="edit-party-name" className="text-xs font-bold text-zinc-300 block">
+                            Party Name
+                        </label>
                         <input
+                            id="edit-party-name"
                             type="text"
-                            value={drinkName}
-                            onChange={(e) => setDrinkName(e.target.value)}
-                            placeholder="Drink name"
-                            className="min-h-[42px] px-3 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white"
-                        />
-                        <input
-                            type="text"
-                            value={drinkGlass}
-                            onChange={(e) => setDrinkGlass(e.target.value)}
-                            placeholder="Glass type (e.g. Coupe)"
-                            className="min-h-[42px] px-3 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white"
+                            required
+                            maxLength={100}
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-base sm:text-sm text-white focus:outline-none focus:border-red-500/60"
                         />
                     </div>
-                    <input
-                        type="text"
-                        value={drinkDesc}
-                        onChange={(e) => setDrinkDesc(e.target.value)}
-                        placeholder="Short tasting description"
-                        className="w-full min-h-[42px] px-3 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white"
-                    />
-                    <textarea
-                        rows={2}
-                        value={drinkSteps}
-                        onChange={(e) => setDrinkSteps(e.target.value)}
-                        placeholder="Preparation steps (one per line)"
-                        className="w-full px-3 py-2 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white"
-                    />
-
-                    <div className="space-y-2">
-                        <div className="text-xs font-bold text-zinc-300">Ingredients</div>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                            <select
-                                value={selectedIngId}
-                                onChange={(e) => setSelectedIngId(e.target.value)}
-                                className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white [color-scheme:dark]"
-                            >
-                                <option value="">Select ingredient...</option>
-                                {allIngredients.map((i) => (
-                                    <option key={i.id} value={i.id}>
-                                        {i.name} ({i.abv}%)
-                                    </option>
-                                ))}
-                            </select>
-                            <div className="flex gap-2">
-                                <input
-                                    type="number"
-                                    min={0.5}
-                                    step={0.5}
-                                    value={selectedIngCl}
-                                    onChange={(e) => setSelectedIngCl(e.target.value)}
-                                    className="w-24 sm:w-20 min-h-[40px] px-2.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white tabular-nums"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={handleAddIngredient}
-                                    className="flex-1 sm:flex-none min-h-[40px] px-3.5 rounded-xl bg-[#18181d] border border-white/10 text-xs font-bold text-white"
-                                >
-                                    Add
-                                </button>
-                            </div>
-                        </div>
-
-                        {drinkIngredients.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                                {drinkIngredients.map((ing, idx) => (
-                                    <span
-                                        key={`${ing.ingredientId}-${idx}`}
-                                        className="text-xs px-2.5 py-1 rounded-full bg-[#0c0c0f] border border-white/10 text-zinc-200 inline-flex items-center gap-1.5"
-                                    >
-                                        {ing.name} · {ing.amountCl} cl
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setDrinkIngredients((prev) => prev.filter((_, i) => i !== idx))
-                                            }
-                                            className="text-zinc-500 hover:text-red-400"
-                                        >
-                                            ×
-                                        </button>
-                                    </span>
-                                ))}
-                            </div>
-                        )}
+                    <div className="space-y-1.5">
+                        <label htmlFor="edit-party-desc" className="text-xs font-bold text-zinc-300 block">
+                            Notes (Optional)
+                        </label>
+                        <textarea
+                            id="edit-party-desc"
+                            rows={2}
+                            maxLength={400}
+                            value={editDesc}
+                            onChange={(e) => setEditDesc(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-base sm:text-sm text-white focus:outline-none focus:border-red-500/60"
+                        />
                     </div>
-
-                    {drinkError && (
+                    {editError && (
                         <div className="rounded-xl px-3.5 py-2 text-xs font-semibold bg-red-500/10 border border-red-500/30 text-red-300">
-                            {drinkError}
+                            {editError}
                         </div>
                     )}
-
                     <button
-                        type="button"
-                        disabled={
-                            createDrinkMutation.isPending ||
-                            !drinkName.trim() ||
-                            !drinkDesc.trim() ||
-                            drinkIngredients.length === 0
-                        }
-                        onClick={() => createDrinkMutation.mutate()}
+                        type="submit"
+                        disabled={updatePartyMutation.isPending || !editName.trim()}
                         className="w-full min-h-[44px] rounded-full bg-red-600 hover:bg-red-500 disabled:opacity-50 text-xs font-extrabold text-white dose-press"
                     >
-                        {createDrinkMutation.isPending ? 'Creating...' : 'Create Party Drink'}
+                        {updatePartyMutation.isPending ? 'Saving...' : 'Save Changes'}
                     </button>
-                </div>
+                </form>
             </ModalShell>
 
             {/* Browse Catalog & Order at Bar Modal */}

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { drinksApi } from '@/api/drinks.api';
+import { partiesApi } from '@/api/parties.api';
 import { queryKeys } from '@/api/queryKeys';
 import { matchesSearchQuery } from '@/utils/textSearch';
 import { calculateStrengthMetrics } from '@/utils/strengthCalc';
@@ -29,6 +30,7 @@ interface CreateDrinkModalProps {
     onClose: () => void;
     initialDrink?: DrinkDetail | null;
     mode?: 'create' | 'edit' | 'duplicate';
+    partyId?: string;
 }
 
 interface RecipeBuilderItem {
@@ -54,6 +56,7 @@ const DOSE_CHIPS = [1.5, 3, 4.5, 6, 12];
 interface CreateDrinkBodyProps {
     initialDrink: DrinkDetail | null;
     mode: 'create' | 'edit' | 'duplicate';
+    partyId?: string;
     onClose: () => void;
     onPendingChange: (pending: boolean) => void;
 }
@@ -61,6 +64,7 @@ interface CreateDrinkBodyProps {
 const CreateDrinkBody: React.FC<CreateDrinkBodyProps> = ({
     initialDrink,
     mode,
+    partyId,
     onClose,
     onPendingChange,
 }) => {
@@ -251,7 +255,9 @@ const CreateDrinkBody: React.FC<CreateDrinkBodyProps> = ({
 
             let finalImageUrl = imagePreview || undefined;
             if (imageFile) {
-                const uploadRes = await drinksApi.uploadDrinkImage(imageFile);
+                const uploadRes = partyId
+                    ? await partiesApi.uploadPartyDrinkImage(partyId, imageFile)
+                    : await drinksApi.uploadDrinkImage(imageFile);
                 finalImageUrl = uploadRes.imageUrl;
             }
 
@@ -275,12 +281,20 @@ const CreateDrinkBody: React.FC<CreateDrinkBodyProps> = ({
                 })),
             };
 
+            if (partyId) {
+                return partiesApi.createPartyDrink(partyId, payload);
+            }
             if (mode === 'edit' && initialDrink) {
                 return drinksApi.updateDrink(initialDrink.id, payload);
             }
             return drinksApi.createDrink(payload);
         },
         onSuccess: () => {
+            if (partyId) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.detail(partyId) });
+                onClose();
+                return;
+            }
             queryClient.invalidateQueries({ queryKey: ['drinks-catalog-infinite'] });
             queryClient.invalidateQueries({ queryKey: ['drinks-catalog'] });
             if (mode !== 'edit') {
@@ -791,15 +805,17 @@ export const CreateDrinkModal: React.FC<CreateDrinkModalProps> = ({
     onClose,
     initialDrink = null,
     mode = 'create',
+    partyId,
 }) => {
     const [isPending, setIsPending] = useState(false);
 
-    const modalTitle =
-        mode === 'edit'
-            ? 'Edit Cocktail Recipe'
-            : mode === 'duplicate'
-                ? 'Duplicate & Remix Cocktail'
-                : 'Create Cocktail Recipe';
+    const modalTitle = partyId
+        ? 'Add Party Special Drink'
+        : mode === 'edit'
+          ? 'Edit Cocktail Recipe'
+          : mode === 'duplicate'
+            ? 'Duplicate & Remix Cocktail'
+            : 'Create Cocktail Recipe';
 
     return (
         <ModalShell
@@ -824,9 +840,10 @@ export const CreateDrinkModal: React.FC<CreateDrinkModalProps> = ({
         >
             {isOpen && (
                 <CreateDrinkBody
-                    key={`${mode}-${initialDrink?.id ?? 'new'}`}
+                    key={`${partyId ?? 'global'}-${mode}-${initialDrink?.id ?? 'new'}`}
                     initialDrink={initialDrink}
                     mode={mode}
+                    partyId={partyId}
                     onClose={onClose}
                     onPendingChange={setIsPending}
                 />

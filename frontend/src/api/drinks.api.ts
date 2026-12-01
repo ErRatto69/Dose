@@ -11,6 +11,7 @@ import type {
     IngredientSuggestion,
     PagedResult,
     ReviewItem,
+    RouletteResponse,
 } from '@/types';
 
 export const drinksApi = {
@@ -137,6 +138,24 @@ export const drinksApi = {
     }): Promise<Ingredient[]> => {
         const { data } = await axiosClient.get<Ingredient[]>('/ingredients', {
             params,
+        });
+        return data;
+    },
+
+    getRoulette: async (params?: {
+        cabinetOnly?: boolean;
+        strengthTier?: string;
+        excludeIds?: string[];
+    }): Promise<RouletteResponse> => {
+        const { data } = await axiosClient.get<RouletteResponse>('/drinks/roulette', {
+            params: {
+                cabinetOnly: params?.cabinetOnly,
+                strengthTier:
+                    params?.strengthTier && params.strengthTier !== 'All'
+                        ? params.strengthTier
+                        : undefined,
+                excludeIds: params?.excludeIds?.length ? params.excludeIds.join(',') : undefined,
+            },
         });
         return data;
     },

@@ -92,4 +92,19 @@ public class PartyModeTests
         actLow.Should().Throw<DomainException>();
         actHigh.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void Party_UpdateDetails_RenamesActivePartyAndRejectsClosed()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var party = new Party("Initial Name", Guid.NewGuid(), 20, now);
+
+        party.UpdateDetails("Rooftop Sunset", "Bring sunglasses", now.AddMinutes(5));
+        party.Name.Should().Be("Rooftop Sunset");
+        party.Description.Should().Be("Bring sunglasses");
+
+        party.Close(now.AddHours(1));
+        var renameClosed = () => party.UpdateDetails("New Name", null, now.AddHours(2));
+        renameClosed.Should().Throw<DomainException>();
+    }
 }

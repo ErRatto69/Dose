@@ -104,4 +104,17 @@ public class Party : BaseEntity
         RecordActivity(now);
         UpdateTimestamp();
     }
+
+    public void UpdateDetails(string name, string? description, DateTimeOffset now)
+    {
+        if (Status == PartyStatus.Closed)
+            throw new DomainException("Closed parties cannot be edited.");
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Party name cannot be empty.");
+
+        Name = name.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        RecordActivity(now);
+        UpdateTimestamp();
+    }
 }

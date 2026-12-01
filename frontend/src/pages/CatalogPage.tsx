@@ -10,6 +10,7 @@ import { DrinkDetailModal } from '@/components/drink/DrinkDetailModal';
 import { CreateDrinkModal } from '@/components/drink/CreateDrinkModal';
 import { CreateIngredientModal } from '@/components/drink/CreateIngredientModal';
 import { CocktailDbSyncModal } from '@/components/admin/CocktailDbSyncModal';
+import { SpeakeasyRouletteModal } from '@/components/drink/SpeakeasyRouletteModal';
 import { DrinkCard } from '@/components/drink/DrinkCard';
 import type { DrinkDetail } from '@/types';
 import {
@@ -19,6 +20,7 @@ import {
     Loader2,
     RefreshCw,
     AlertCircle,
+    Dices,
 } from 'lucide-react';
 import { canManageCocktails, isAdmin } from '@/utils/auth';
 
@@ -52,6 +54,7 @@ export const CatalogPage: React.FC = () => {
     const [isCreateIngredientOpen, setIsCreateIngredientOpen] = useState(false);
     const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
     const [selectedTastePreset, setSelectedTastePreset] = useState<string>('');
+    const [isRouletteOpen, setIsRouletteOpen] = useState(false);
 
     const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -290,6 +293,14 @@ export const CatalogPage: React.FC = () => {
                             </button>
                         );
                     })}
+                    <button
+                        type="button"
+                        onClick={() => setIsRouletteOpen(true)}
+                        className="min-h-[34px] px-3.5 rounded-full bg-red-600/15 hover:bg-red-600/25 border border-red-500/40 text-red-200 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap dose-press"
+                    >
+                        <Dices className="w-3.5 h-3.5 text-red-400" aria-hidden="true" />
+                        <span>Surprise Me</span>
+                    </button>
                 </div>
             </section>
 
@@ -440,6 +451,19 @@ export const CatalogPage: React.FC = () => {
                 onClose={() => {
                     setIsSyncModalOpen(false);
                     refetch();
+                }}
+            />
+            <SpeakeasyRouletteModal
+                isOpen={isRouletteOpen}
+                onClose={() => setIsRouletteOpen(false)}
+                onSelectDrink={async (drinkId, action) => {
+                    try {
+                        const detail = await drinksApi.getById(drinkId);
+                        if (action === 'pour') openModal(detail);
+                        else setViewedDrink(detail);
+                    } catch (err) {
+                        console.error('Failed to open roulette drink:', err);
+                    }
                 }}
             />
         </div>

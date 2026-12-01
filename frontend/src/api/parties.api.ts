@@ -22,6 +22,10 @@ export const partiesApi = {
         return res.data;
     },
 
+    updateParty: async (partyId: string, payload: { name: string; description?: string }): Promise<void> => {
+        await axiosClient.put(`/parties/${partyId}`, payload);
+    },
+
     getPartyDetail: async (partyId: string): Promise<PartyDetail> => {
         const res = await axiosClient.get<PartyDetail>(`/parties/${partyId}`);
         return res.data;
@@ -98,6 +102,17 @@ export const partiesApi = {
     createPartyDrink: async (partyId: string, payload: CreateDrinkRequest): Promise<DrinkCatalogItem> => {
         const res = await axiosClient.post<DrinkCatalogItem>(`/parties/${partyId}/drinks`, payload);
         return res.data;
+    },
+
+    uploadPartyDrinkImage: async (partyId: string, file: File): Promise<{ imageUrl: string }> => {
+        const formData = new FormData();
+        formData.append('file', file);
+        const { data } = await axiosClient.post<{ imageUrl: string }>(
+            `/parties/${partyId}/drinks/upload-image`,
+            formData,
+            { headers: { 'Content-Type': 'multipart/form-data' } }
+        );
+        return data;
     },
 
     deletePartyDrink: async (partyId: string, drinkId: string): Promise<void> => {
