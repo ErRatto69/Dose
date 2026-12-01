@@ -447,3 +447,85 @@ export interface CocktailDbSyncStatus {
     startedAt?: string | null;
     completedAt?: string | null;
 }
+
+// ==========================================
+// Social Graph, Notifications & Friend Profiles
+// ==========================================
+export interface FriendCodeInfo {
+    friendCode: string;
+    updatedAtUtc: string;
+}
+
+export interface FriendSummary {
+    friendshipId: string;
+    userId: string;
+    username: string;
+    friendsSinceUtc: string;
+}
+
+export interface PendingFriendRequest {
+    friendshipId: string;
+    userId: string;
+    username: string;
+    requestedAtUtc: string;
+    isIncoming: boolean;
+}
+
+export interface FriendsOverview {
+    friends: FriendSummary[];
+    incomingRequests: PendingFriendRequest[];
+    outgoingRequests: PendingFriendRequest[];
+}
+
+export interface FriendPublicReview {
+    reviewId: string;
+    drinkId: string;
+    drinkName: string;
+    drinkImageUrl?: string | null;
+    rating: number;
+    comment?: string | null;
+    createdAt: string;
+}
+
+export interface FriendProfile {
+    userId: string;
+    username: string;
+    memberSinceUtc: string;
+    friendsSinceUtc: string;
+    passport: AchievementPassportResponse;
+    earnedMonthlyBadges: MonthlyBadge[];
+    totalReviewsCount: number;
+    recentReviews: FriendPublicReview[];
+}
+
+export type NotificationType =
+    | 'FriendRequestReceived'
+    | 'FriendRequestAccepted'
+    | 'PartyInviteReceived'
+    | 'PartyBartenderAssigned'
+    | 'PartyBartenderRevoked'
+    | 'PartyOrderPlaced'
+    | 'PartyOrderPreparing'
+    | 'PartyOrderReady'
+    | 'PartyOrderServed'
+    | 'PartyOrderCancelled'
+    | 'PartyClosed';
+
+export interface NotificationItem {
+    id: string;
+    type: NotificationType;
+    title: string;
+    body: string;
+    payloadJson?: string | null;
+    isRead: boolean;
+    createdAt: string;
+    readAtUtc?: string | null;
+}
+
+export interface NotificationsPage {
+    items: NotificationItem[];
+    totalCount: number;
+    unreadCount: number;
+    pageNumber: number;
+    pageSize: number;
+}

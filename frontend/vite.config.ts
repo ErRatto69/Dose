@@ -72,6 +72,12 @@ export default defineConfig(({ mode }) => {
         '/storage': {
           target: devApiTarget,
           changeOrigin: true
+        },
+        '/hubs': {
+          target: devApiTarget,
+          changeOrigin: true,
+          ws: true,
+          secure: false
         }
       }
     }

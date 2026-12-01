@@ -12,4 +12,15 @@ export const queryKeys = {
         monthlyBadges: () => ['badges', 'monthly'] as const,
         passport: () => ['achievements', 'passport'] as const,
     },
+    friends: {
+        all: () => ['friends'] as const,
+        list: () => ['friends', 'list'] as const,
+        myCode: () => ['friends', 'my-code'] as const,
+        profile: (userId: string) => ['friends', 'profile', userId] as const,
+    },
+    notifications: {
+        all: () => ['notifications'] as const,
+        list: (page: number, unreadOnly = false) =>
+            ['notifications', 'list', { page, unreadOnly }] as const,
+    },
 };

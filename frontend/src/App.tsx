@@ -8,9 +8,12 @@ import { CabinetMatcherPage } from '@/pages/CabinetMatcherPage';
 import { MyBacDashboardPage } from '@/pages/MyBacDashboardPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { FriendsPage } from '@/pages/FriendsPage';
+import { FriendProfilePage } from '@/pages/FriendProfilePage';
 import { AdminSafetyMonitorPage } from '@/pages/admin/AdminSafetyMonitorPage';
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminReviewsPage } from '@/pages/admin/AdminReviewsPage';
+import { LiveHubProvider } from '@/components/realtime/LiveHubProvider';
 import {isAdmin} from "@/utils/auth";
 
 interface ProtectedRouteProps {
@@ -44,7 +47,9 @@ export default function App() {
                 <Route
                     element={
                         <ProtectedRoute>
-                            <Layout />
+                            <LiveHubProvider>
+                                <Layout />
+                            </LiveHubProvider>
                         </ProtectedRoute>
                     }
                 >
@@ -54,6 +59,8 @@ export default function App() {
                     <Route path="/bac" element={<MyBacDashboardPage />} />
                     <Route path="/leaderboard" element={<LeaderboardPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/friends" element={<FriendsPage />} />
+                    <Route path="/friends/:userId" element={<FriendProfilePage />} />
 
                     {/* Admin Routes */}
                     <Route

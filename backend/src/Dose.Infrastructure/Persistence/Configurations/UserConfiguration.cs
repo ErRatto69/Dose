@@ -39,6 +39,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.WeightKg).HasPrecision(5, 2).IsRequired();
         builder.Property(x => x.HeightCm).HasPrecision(5, 2).IsRequired();
 
+        builder.Property(x => x.FriendCode).HasMaxLength(16).IsRequired();
+        builder.HasIndex(x => x.FriendCode).IsUnique();
+        builder.Property(x => x.FriendCodeUpdatedAtUtc).HasDefaultValueSql("NOW()").IsRequired();
+
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("chk_users_weight", "\"WeightKg\" BETWEEN 30.00 AND 250.00");

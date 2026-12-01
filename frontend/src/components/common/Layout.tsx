@@ -4,11 +4,14 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useQuery } from '@tanstack/react-query';
 import { bacApi } from '@/api/bac.api';
 import { usersApi } from '@/api/users.api';
+import { notificationsApi } from '@/api/notifications.api';
 import { queryKeys } from '@/api/queryKeys';
 import { SafetyBanner } from '@/components/safety/SafetyBanner';
 import { QuickCustomDrinkModal } from '@/components/drink/QuickCustomDrinkModal';
 import { LogWaterModal } from '@/components/safety/LogWaterModal';
+import { NotificationsDrawer } from '@/components/notifications/NotificationsDrawer';
 import { ModalShell } from '@/components/common/ModalShell';
+import { useUiDrawerStore } from '@/store/useUiDrawerStore';
 import { isAdmin } from '@/utils/auth';
 import type { BacSafetyLevel } from '@/types';
 import {
@@ -23,6 +26,7 @@ import {
     MessageSquare,
     Droplets,
     ChevronRight,
+    Bell,
 } from 'lucide-react';
 
 const PRIMARY_NAV = [
@@ -77,6 +81,7 @@ export const Layout: React.FC = () => {
     const [isWaterModalOpen, setIsWaterModalOpen] = useState(false);
     const [isAdminSheetOpen, setIsAdminSheetOpen] = useState(false);
     const [iconError, setIconError] = useState(false);
+    const openNotifications = useUiDrawerStore((s) => s.openNotifications);
 
     const appIconUrl = `${import.meta.env.BASE_URL}icons/icon-192.png`;
 
@@ -86,6 +91,13 @@ export const Layout: React.FC = () => {
         refetchInterval: 30000,
         enabled: !!user,
     });
+
+    const { data: unreadNotificationsData } = useQuery({
+        queryKey: queryKeys.notifications.list(1, true),
+        queryFn: () => notificationsApi.getNotifications(1, 1, true),
+        enabled: !!user,
+    });
+    const unreadNotificationsCount = unreadNotificationsData?.unreadCount ?? 0;
 
     const { data: bacData } = useQuery({
         queryKey: queryKeys.bac.me(),
@@ -162,6 +174,19 @@ export const Layout: React.FC = () => {
                                 <span>{label}</span>
                             </NavLink>
                         ))}
+                        <NavLink
+                            to="/friends"
+                            className={({ isActive }) =>
+                                `min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 dose-press ${
+                                    isActive
+                                        ? 'bg-red-600/15 text-red-300 border border-red-500/35'
+                                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] border border-transparent'
+                                }`
+                            }
+                        >
+                            <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span>Friends</span>
+                        </NavLink>
                     </nav>
 
                     {hasAdminAccess && (
@@ -249,8 +274,30 @@ export const Layout: React.FC = () => {
                             )}
                         </div>
 
-                        {/* Right: Host Sheet (Mobile) + Water + Quick Pour Pill */}
+                        {/* Right: Friends (Mobile) + Notifications + Host Sheet (Mobile) + Water + Quick Pour Pill */}
                         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <Link
+                                to="/friends"
+                                aria-label="Friends"
+                                className="md:hidden w-10 h-10 rounded-full bg-[#111114] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center dose-press"
+                            >
+                                <Users className="w-4 h-4" aria-hidden="true" />
+                            </Link>
+
+                            <button
+                                type="button"
+                                onClick={openNotifications}
+                                aria-label={`Notifications${unreadNotificationsCount > 0 ? `, ${unreadNotificationsCount} unread` : ''}`}
+                                className="relative w-10 h-10 rounded-full bg-[#111114] hover:bg-[#18181d] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center dose-press"
+                            >
+                                <Bell className="w-4 h-4" aria-hidden="true" />
+                                {unreadNotificationsCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center tabular-nums">
+                                        {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                                    </span>
+                                )}
+                            </button>
+
                             {hasAdminAccess && (
                                 <button
                                     type="button"
@@ -385,6 +432,8 @@ export const Layout: React.FC = () => {
                 isOpen={isWaterModalOpen}
                 onClose={() => setIsWaterModalOpen(false)}
             />
+
+            <NotificationsDrawer />
         </div>
     );
 };

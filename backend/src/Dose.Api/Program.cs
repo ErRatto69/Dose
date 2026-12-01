@@ -1,8 +1,11 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Dose.Api.Extensions;
+using Dose.Api.Hubs;
 using Dose.Api.Middleware;
+using Dose.Api.Services;
 using Dose.Application;
+using Dose.Application.Common.Interfaces;
 using Dose.Infrastructure;
 using Dose.Infrastructure.Persistence;
 using Dose.Infrastructure.Persistence.Seeding;
@@ -24,6 +27,12 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddSecurityConfiguration(builder.Configuration);
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options =>
+    {
+        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+builder.Services.AddScoped<ILiveNotificationPublisher, SignalRLiveNotificationPublisher>();
 
 // 2. Configure Forwarded Headers for Reverse Proxy (Cloudflare Tunnel + Nginx)
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -68,6 +77,38 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = uploadPermitLimit,
                 Window = TimeSpan.FromSeconds(uploadWindowSeconds),
+                QueueLimit = 0
+            });
+    });
+
+    // Policy Code Lookup (Anti-enumeration for friend & party invite codes)
+    options.AddPolicy("code-lookup-policy", httpContext =>
+    {
+        var userKey = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                      ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                      ?? "unknown-lookup";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"lookup:{userKey}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+    });
+
+    // Policy Friend Requests
+    options.AddPolicy("friend-request-policy", httpContext =>
+    {
+        var userKey = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                      ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                      ?? "unknown-friend";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"friend:{userKey}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(5),
                 QueueLimit = 0
             });
     });
@@ -158,6 +199,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapDiscoveredEndpoints();
+app.MapHub<LiveHub>("/hubs/live");
 
 app.Run();
 

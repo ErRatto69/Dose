@@ -17,6 +17,8 @@ public interface IApplicationDbContext
     DbSet<WaterLog> WaterLogs { get; }
     DbSet<RankingTier> RankingTiers { get; }
     DbSet<UserAchievement> UserAchievements { get; }
+    DbSet<Friendship> Friendships { get; }
+    DbSet<Notification> Notifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

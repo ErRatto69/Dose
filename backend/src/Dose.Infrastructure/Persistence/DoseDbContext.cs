@@ -19,6 +19,8 @@ public class DoseDbContext(DbContextOptions<DoseDbContext> options)
     public DbSet<WaterLog> WaterLogs => Set<WaterLog>();
     public DbSet<RankingTier> RankingTiers => Set<RankingTier>();
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

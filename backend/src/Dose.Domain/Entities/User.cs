@@ -15,6 +15,8 @@ public class User : BaseEntity
     public int? BirthYear { get; private set; }
     public VolumeUnit PreferredUnit { get; private set; } = VolumeUnit.Cl;
     public bool IsActive { get; private set; } = true;
+    public string FriendCode { get; private set; } = null!;
+    public DateTimeOffset FriendCodeUpdatedAtUtc { get; private set; }
 
     // Navigation properties
     public virtual ICollection<CabinetItem> CabinetItems { get; private set; } = new List<CabinetItem>();
@@ -39,6 +41,8 @@ public class User : BaseEntity
         Role = role;
         UpdateBiometrics(weightKg, heightCm, sex, birthYear);
         PreferredUnit = preferredUnit;
+        FriendCode = FriendCodeGenerator.Generate();
+        FriendCodeUpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 
     public void SetCredentials(string username, string email, string passwordHash)
@@ -107,6 +111,17 @@ public class User : BaseEntity
     public void SetActive(bool isActive)
     {
         IsActive = isActive;
+        UpdateTimestamp();
+    }
+
+    public void RegenerateFriendCode(string newCode, DateTimeOffset now)
+    {
+        string? normalized = FriendCodeGenerator.NormalizeAndFormat(newCode);
+        if (string.IsNullOrWhiteSpace(normalized))
+            throw new DomainException("Friend code format is invalid.");
+
+        FriendCode = normalized;
+        FriendCodeUpdatedAtUtc = now;
         UpdateTimestamp();
     }
 }
