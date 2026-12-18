@@ -5,6 +5,7 @@ import type {
     DrinkCatalogItem,
     FeaturedMenuItemInput,
     PartyDetail,
+    PartyLeaderboardResponse,
     PartyOrder,
     PartyOrderStatus,
     PartyRole,
@@ -28,6 +29,11 @@ export const partiesApi = {
 
     getPartyDetail: async (partyId: string): Promise<PartyDetail> => {
         const res = await axiosClient.get<PartyDetail>(`/parties/${partyId}`);
+        return res.data;
+    },
+
+    getPartyLeaderboard: async (partyId: string): Promise<PartyLeaderboardResponse> => {
+        const res = await axiosClient.get<PartyLeaderboardResponse>(`/parties/${partyId}/leaderboard`);
         return res.data;
     },
 

@@ -40,6 +40,27 @@ function extractPartyCode(raw: string): string {
     return trimmed;
 }
 
+const CLOSED_PARTIES_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+const closedPartyDateFormatter = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
+function parsePartyTimestamp(value?: string | null): number | null {
+    if (!value) return null;
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function formatClosedPartyDate(value?: string | null): string | null {
+    const timestamp = parsePartyTimestamp(value);
+    if (timestamp === null) return null;
+    return closedPartyDateFormatter.format(new Date(timestamp));
+}
+
 export const PartiesHubPage: React.FC = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -58,7 +79,9 @@ export const PartiesHubPage: React.FC = () => {
     const [maxParticipants, setMaxParticipants] = useState('30');
     const [createError, setCreateError] = useState<string | null>(null);
 
-    const { data: parties = [], isLoading } = useQuery({
+    const [mountNowMs] = useState(() => Date.now());
+
+    const { data: parties = [], isLoading, dataUpdatedAt } = useQuery({
         queryKey: queryKeys.parties.list(),
         queryFn: partiesApi.getParties,
     });
@@ -137,70 +160,92 @@ export const PartiesHubPage: React.FC = () => {
         });
     };
 
+    const referenceNowMs = dataUpdatedAt > 0 ? dataUpdatedAt : mountNowMs;
+    const sevenDaysAgoMs = referenceNowMs - CLOSED_PARTIES_WINDOW_MS;
     const invited = parties.filter((p) => p.myStatus === 'Invited' && p.status !== 'Closed');
     const active = parties.filter((p) => p.myStatus === 'Joined' && p.status === 'Active');
     const scheduled = parties.filter((p) => p.myStatus === 'Joined' && p.status === 'Scheduled');
-    const closed = parties.filter((p) => p.myStatus === 'Joined' && p.status === 'Closed');
+    const closed = parties.filter((p) => {
+        if (p.myStatus !== 'Joined' || p.status !== 'Closed') return false;
+        const closedAtMs = parsePartyTimestamp(p.closedAtUtc ?? p.lastActivityAtUtc);
+        return closedAtMs !== null && closedAtMs >= sevenDaysAgoMs;
+    });
 
-    const renderPartyCard = (party: PartySummary) => (
-        <Link
-            key={party.id}
-            to={`/parties/${party.id}`}
-            className="block rounded-2xl bg-[#111114] hover:bg-[#18181d] border border-white/[0.08] p-5 transition-colors group"
-        >
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-display text-2xl font-extrabold tracking-wide text-white group-hover:text-red-300 transition-colors truncate">
-                            {party.name.toUpperCase()}
-                        </h3>
-                        <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                                party.status === 'Active'
-                                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                                    : party.status === 'Scheduled'
-                                      ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
-                                      : 'bg-zinc-800 border-white/10 text-zinc-400'
-                            }`}
-                        >
-                            {party.status}
-                        </span>
-                        {party.myRole !== 'Guest' && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-600/15 border border-red-500/35 text-red-300 inline-flex items-center gap-1">
-                                {party.myRole === 'Host' && <Crown className="w-3 h-3" aria-hidden="true" />}
-                                {party.myRole}
+    const renderPartyCard = (party: PartySummary) => {
+        const closedDateLabel =
+            party.status === 'Closed'
+                ? formatClosedPartyDate(party.closedAtUtc ?? party.lastActivityAtUtc)
+                : null;
+
+        return (
+            <Link
+                key={party.id}
+                to={`/parties/${party.id}`}
+                className="block rounded-2xl bg-[#111114] hover:bg-[#18181d] border border-white/[0.08] p-5 transition-colors group"
+            >
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-display text-2xl font-extrabold tracking-wide text-white group-hover:text-red-300 transition-colors truncate">
+                                {party.name.toUpperCase()}
+                            </h3>
+                            <span
+                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                                    party.status === 'Active'
+                                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                                        : party.status === 'Scheduled'
+                                          ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                                          : 'bg-zinc-800 border-white/10 text-zinc-400'
+                                }`}
+                            >
+                                {party.status}
                             </span>
+                            {party.myRole !== 'Guest' && (
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-600/15 border border-red-500/35 text-red-300 inline-flex items-center gap-1">
+                                    {party.myRole === 'Host' && <Crown className="w-3 h-3" aria-hidden="true" />}
+                                    {party.myRole}
+                                </span>
+                            )}
+                        </div>
+                        {party.description && (
+                            <p className="text-xs text-zinc-400 line-clamp-2">{party.description}</p>
                         )}
                     </div>
-                    {party.description && (
-                        <p className="text-xs text-zinc-400 line-clamp-2">{party.description}</p>
-                    )}
+                    <ChevronRight className="w-5 h-5 text-zinc-500 group-hover:text-white shrink-0 mt-1" aria-hidden="true" />
                 </div>
-                <ChevronRight className="w-5 h-5 text-zinc-500 group-hover:text-white shrink-0 mt-1" aria-hidden="true" />
-            </div>
 
-            <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-400">
-                <span>Hosted by {party.hostUsername}</span>
-                <div className="flex items-center gap-3 tabular-nums">
-                    {party.status === 'Scheduled' && party.scheduledStartUtc && (
-                        <span className="inline-flex items-center gap-1 text-amber-300">
-                            <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                            {new Date(party.scheduledStartUtc).toLocaleString([], {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                            })}
+                <div className="mt-4 pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-zinc-400">
+                    <span className="truncate">Hosted by {party.hostUsername}</span>
+                    <div className="flex items-center gap-3 tabular-nums shrink-0">
+                        {party.status === 'Scheduled' && party.scheduledStartUtc && (
+                            <span className="inline-flex items-center gap-1 text-amber-300">
+                                <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                {new Date(party.scheduledStartUtc).toLocaleString([], {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                })}
+                            </span>
+                        )}
+                        {closedDateLabel && (
+                            <span className="inline-flex items-center gap-1 text-zinc-400 tabular-nums">
+                                <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>
+                                    <span className="sr-only">Closed </span>
+                                    {closedDateLabel}
+                                </span>
+                            </span>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                            <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            {party.joinedParticipantsCount}/{party.maxParticipants}
                         </span>
-                    )}
-                    <span className="inline-flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                        {party.joinedParticipantsCount}/{party.maxParticipants}
-                    </span>
+                    </div>
                 </div>
-            </div>
-        </Link>
-    );
+            </Link>
+        );
+    };
 
     return (
         <div className="space-y-8">
@@ -368,9 +413,9 @@ export const PartiesHubPage: React.FC = () => {
 
                     {closed.length > 0 && (
                         <section className="space-y-3">
-                            <h2 className="text-sm font-bold text-zinc-400">Past Parties</h2>
+                            <h2 className="text-sm font-bold text-zinc-400">Past Parties (Last 7 Days)</h2>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 opacity-80">
-                                {closed.slice(0, 6).map(renderPartyCard)}
+                                {closed.map(renderPartyCard)}
                             </div>
                         </section>
                     )}

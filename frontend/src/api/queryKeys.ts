@@ -28,5 +28,6 @@ export const queryKeys = {
         list: () => ['parties', 'list'] as const,
         detail: (partyId: string) => ['parties', 'detail', partyId] as const,
         orders: (partyId: string) => ['parties', 'orders', partyId] as const,
+        leaderboard: (partyId: string) => ['parties', 'leaderboard', partyId] as const,
     },
 };

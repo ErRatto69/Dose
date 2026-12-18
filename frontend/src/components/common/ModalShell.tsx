@@ -1,5 +1,24 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+
+let activeScrollLocks = 0;
+let previousBodyOverflow = '';
+
+function lockBodyScroll(): void {
+    if (activeScrollLocks === 0) {
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+    }
+    activeScrollLocks += 1;
+}
+
+function unlockBodyScroll(): void {
+    if (activeScrollLocks === 0) return;
+    activeScrollLocks -= 1;
+    if (activeScrollLocks === 0) {
+        document.body.style.overflow = previousBodyOverflow;
+    }
+}
 
 interface ModalShellProps {
     isOpen: boolean;
@@ -29,25 +48,34 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     mobileBottomSheet = true,
 }) => {
     const titleId = useId();
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        lockBodyScroll();
+        return () => {
+            unlockBodyScroll();
+        };
+    }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) return;
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && !closeDisabled) {
-                onClose();
+                onCloseRef.current();
             }
         };
 
-        const prevOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
         window.addEventListener('keydown', handleKeyDown);
-
         return () => {
-            document.body.style.overflow = prevOverflow;
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [isOpen, onClose, closeDisabled]);
+    }, [isOpen, closeDisabled]);
 
     if (!isOpen) return null;
 
@@ -58,7 +86,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
             }`}
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget && !closeDisabled) {
-                    onClose();
+                    onCloseRef.current();
                 }
             }}
         >

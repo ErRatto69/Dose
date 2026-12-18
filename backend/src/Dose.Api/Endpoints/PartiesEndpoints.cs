@@ -26,40 +26,8 @@ public class PartiesEndpoints : IEndpoint
             .WithTags("Parties")
             .RequireAuthorization("RequireAuthenticatedDrinker");
 
-        // 1. List user's parties (active, scheduled, recent closed)
-        group.MapGet("/", async (
-            ICurrentUserService currentUserService,
-            IApplicationDbContext context,
-            CancellationToken ct) =>
-        {
-            var userId = currentUserService.UserId ?? throw new UnauthorizedException();
-
-            var parties = await context.PartyParticipants
-                .AsNoTracking()
-                .Where(pp => pp.UserId == userId
-                             && (pp.Status == PartyParticipantStatus.Joined || pp.Status == PartyParticipantStatus.Invited))
-                .OrderByDescending(pp => pp.Party.Status == PartyStatus.Active)
-                .ThenByDescending(pp => pp.Party.LastActivityAtUtc)
-                .Take(30)
-                .Select(pp => new PartySummaryDto(
-                    pp.PartyId,
-                    pp.Party.Name,
-                    pp.Party.Description,
-                    pp.Party.Status,
-                    pp.Party.HostUserId,
-                    pp.Party.HostUser.Username,
-                    pp.Role,
-                    pp.Status,
-                    pp.Party.Participants.Count(x => x.Status == PartyParticipantStatus.Joined),
-                    pp.Party.MaxParticipants,
-                    pp.Party.ScheduledStartUtc,
-                    pp.Party.StartedAtUtc,
-                    pp.Party.ClosedAtUtc,
-                    pp.Party.LastActivityAtUtc))
-                .ToListAsync(ct);
-
-            return Results.Ok(parties);
-        });
+        // 1. List user's parties (active, scheduled, recent closed within 7 days)
+        group.MapGet("/", ListPartiesAsync);
 
         // 2. Create active or scheduled party
         group.MapPost("/", async (
@@ -269,6 +237,9 @@ public class PartiesEndpoints : IEndpoint
                 featuredMenu,
                 partyDrinks));
         });
+
+        // 3b. Get party drinks leaderboard
+        group.MapGet("/{partyId:guid}/leaderboard", GetPartyLeaderboardAsync);
 
         // 4. Host updates party name/description
         group.MapPut("/{partyId:guid}", async (
@@ -980,6 +951,195 @@ public class PartiesEndpoints : IEndpoint
             await livePublisher.PublishPartyUpdatedAsync(partyId, party.Status.ToString(), ct);
             return Results.NoContent();
         });
+    }
+
+    public static async Task<IResult> ListPartiesAsync(
+        ICurrentUserService currentUserService,
+        IApplicationDbContext context,
+        IDateTimeProvider dateTimeProvider,
+        CancellationToken ct)
+    {
+        var userId = currentUserService.UserId ?? throw new UnauthorizedException();
+        var pastCutoffUtc = dateTimeProvider.UtcNow.AddDays(-7);
+
+        var parties = await context.PartyParticipants
+            .AsNoTracking()
+            .Where(pp => pp.UserId == userId
+                         && (((pp.Status == PartyParticipantStatus.Joined || pp.Status == PartyParticipantStatus.Invited)
+                              && (pp.Party.Status == PartyStatus.Active || pp.Party.Status == PartyStatus.Scheduled))
+                             || (pp.Party.Status == PartyStatus.Closed
+                                 && pp.Status == PartyParticipantStatus.Joined
+                                 && (pp.Party.ClosedAtUtc ?? pp.Party.LastActivityAtUtc) >= pastCutoffUtc)))
+            .OrderBy(pp => pp.Party.Status == PartyStatus.Active
+                ? 0
+                : pp.Party.Status == PartyStatus.Scheduled
+                    ? 1
+                    : 2)
+            .ThenBy(pp => pp.Party.Status == PartyStatus.Scheduled
+                ? pp.Party.ScheduledStartUtc
+                : (DateTimeOffset?)null)
+            .ThenByDescending(pp => pp.Party.Status == PartyStatus.Closed
+                ? (pp.Party.ClosedAtUtc ?? pp.Party.LastActivityAtUtc)
+                : pp.Party.LastActivityAtUtc)
+            .Take(50)
+            .Select(pp => new PartySummaryDto(
+                pp.PartyId,
+                pp.Party.Name,
+                pp.Party.Description,
+                pp.Party.Status,
+                pp.Party.HostUserId,
+                pp.Party.HostUser.Username,
+                pp.Role,
+                pp.Status,
+                pp.Party.Participants.Count(x => x.Status == PartyParticipantStatus.Joined),
+                pp.Party.MaxParticipants,
+                pp.Party.ScheduledStartUtc,
+                pp.Party.StartedAtUtc,
+                pp.Party.ClosedAtUtc,
+                pp.Party.LastActivityAtUtc))
+            .ToListAsync(ct);
+
+        return Results.Ok(parties);
+    }
+
+    public static async Task<IResult> GetPartyLeaderboardAsync(
+        Guid partyId,
+        ICurrentUserService currentUserService,
+        IApplicationDbContext context,
+        IDateTimeProvider dateTimeProvider,
+        CancellationToken ct)
+    {
+        var userId = currentUserService.UserId ?? throw new UnauthorizedException();
+
+        var party = await context.Parties
+            .AsNoTracking()
+            .Where(p => p.Id == partyId)
+            .Select(p => new
+            {
+                p.Id,
+                p.Status,
+                p.StartedAtUtc,
+                p.ClosedAtUtc,
+                p.CreatedAt
+            })
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException(nameof(Party), partyId);
+
+        bool hasAccess = await context.PartyParticipants
+            .AsNoTracking()
+            .AnyAsync(pp => pp.PartyId == partyId
+                            && pp.UserId == userId
+                            && (pp.Status == PartyParticipantStatus.Joined
+                                || pp.Status == PartyParticipantStatus.Invited), ct);
+
+        if (!hasAccess)
+            throw new ForbiddenException("You do not have access to this party.");
+
+        if (party.Status == PartyStatus.Scheduled)
+        {
+            return Results.Ok(new PartyLeaderboardResponseDto(
+                partyId,
+                null,
+                null,
+                0,
+                0m,
+                []));
+        }
+
+        var windowStart = party.StartedAtUtc ?? party.CreatedAt;
+        var windowEnd = party.ClosedAtUtc ?? dateTimeProvider.UtcNow;
+
+        var participants = await context.PartyParticipants
+            .AsNoTracking()
+            .Where(pp => pp.PartyId == partyId
+                         && (pp.Status == PartyParticipantStatus.Joined
+                             || (pp.JoinedAtUtc != null && pp.Status != PartyParticipantStatus.Removed)))
+            .Select(pp => new
+            {
+                pp.UserId,
+                Username = pp.User.Username,
+                pp.Role
+            })
+            .ToDictionaryAsync(pp => pp.UserId, ct);
+
+        if (participants.Count == 0)
+        {
+            return Results.Ok(new PartyLeaderboardResponseDto(
+                partyId,
+                windowStart,
+                windowEnd,
+                0,
+                0m,
+                []));
+        }
+
+        var participantIds = participants.Keys.ToList();
+
+        var logsByUser = (await context.DrinkLogs
+            .AsNoTracking()
+            .Where(l => participantIds.Contains(l.UserId)
+                        && l.ConsumedAt >= windowStart
+                        && l.ConsumedAt <= windowEnd)
+            .GroupBy(l => l.UserId)
+            .Select(g => new
+            {
+                UserId = g.Key,
+                DrinksCount = g.Count(),
+                TotalVolumeCl = g.Sum(x => x.TotalVolumeCl),
+                TotalPureAlcoholGrams = g.Sum(x => x.TotalPureAlcoholGrams),
+                LastDrinkAtUtc = g.Max(x => x.ConsumedAt)
+            })
+            .ToListAsync(ct))
+            .ToDictionary(x => x.UserId);
+
+        var sorted = participants.Values
+            .Select(p =>
+            {
+                logsByUser.TryGetValue(p.UserId, out var agg);
+                return new
+                {
+                    p.UserId,
+                    p.Username,
+                    p.Role,
+                    DrinksCount = agg?.DrinksCount ?? 0,
+                    TotalVolumeCl = agg?.TotalVolumeCl ?? 0m,
+                    TotalPureAlcoholGrams = agg?.TotalPureAlcoholGrams ?? 0m,
+                    LastDrinkAtUtc = agg is not null ? (DateTimeOffset?)agg.LastDrinkAtUtc : null
+                };
+            })
+            .OrderByDescending(x => x.DrinksCount)
+            .ThenByDescending(x => x.TotalPureAlcoholGrams)
+            .ThenBy(x => x.Username, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var entries = new List<PartyLeaderboardEntryDto>(sorted.Count);
+        int totalPartyDrinks = 0;
+        decimal totalPartyVolumeCl = 0m;
+
+        for (int i = 0; i < sorted.Count; i++)
+        {
+            var item = sorted[i];
+            totalPartyDrinks += item.DrinksCount;
+            totalPartyVolumeCl += item.TotalVolumeCl;
+
+            entries.Add(new PartyLeaderboardEntryDto(
+                i + 1,
+                item.UserId,
+                item.Username,
+                item.Role,
+                item.DrinksCount,
+                item.TotalVolumeCl,
+                item.TotalPureAlcoholGrams,
+                item.LastDrinkAtUtc));
+        }
+
+        return Results.Ok(new PartyLeaderboardResponseDto(
+            partyId,
+            windowStart,
+            windowEnd,
+            totalPartyDrinks,
+            totalPartyVolumeCl,
+            entries));
     }
 
     private static async Task EnsurePartyManagerAsync(

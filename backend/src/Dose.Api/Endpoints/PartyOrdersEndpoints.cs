@@ -335,6 +335,7 @@ public class PartyOrdersEndpoints : IEndpoint
 
                         var servedOrderDto = BuildOrderDto(order, level: null, isHidden: false);
                         await livePublisher.PublishPartyOrderUpdatedAsync(partyId, order.GuestUserId, servedOrderDto, ct);
+                        await livePublisher.PublishPartyUpdatedAsync(partyId, party.Status.ToString(), ct);
                         return Results.Ok(servedOrderDto);
 
                     default:

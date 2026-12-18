@@ -56,7 +56,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     caret-color: #ef4444;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   ::selection {

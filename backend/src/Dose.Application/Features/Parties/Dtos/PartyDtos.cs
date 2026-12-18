@@ -94,3 +94,21 @@ public record FeaturedMenuItemInputDto(
 
 public record UpdateFeaturedMenuRequestDto(
     IReadOnlyList<FeaturedMenuItemInputDto> Items);
+
+public record PartyLeaderboardEntryDto(
+    int Rank,
+    Guid UserId,
+    string Username,
+    PartyRole Role,
+    int DrinksCount,
+    decimal TotalVolumeCl,
+    decimal TotalPureAlcoholGrams,
+    DateTimeOffset? LastDrinkAtUtc);
+
+public record PartyLeaderboardResponseDto(
+    Guid PartyId,
+    DateTimeOffset? WindowStartUtc,
+    DateTimeOffset? WindowEndUtc,
+    int TotalPartyDrinks,
+    decimal TotalPartyVolumeCl,
+    IReadOnlyList<PartyLeaderboardEntryDto> Entries);

@@ -661,6 +661,26 @@ export interface PartyOrder {
     servedAtUtc?: string | null;
 }
 
+export interface PartyLeaderboardEntry {
+    rank: number;
+    userId: string;
+    username: string;
+    role: PartyRole;
+    drinksCount: number;
+    totalVolumeCl: number;
+    totalPureAlcoholGrams: number;
+    lastDrinkAtUtc?: string | null;
+}
+
+export interface PartyLeaderboardResponse {
+    partyId: string;
+    windowStartUtc?: string | null;
+    windowEndUtc?: string | null;
+    totalPartyDrinks: number;
+    totalPartyVolumeCl: number;
+    entries: PartyLeaderboardEntry[];
+}
+
 // ==========================================
 // Batch Calculator & Group Batch Planner
 // ==========================================

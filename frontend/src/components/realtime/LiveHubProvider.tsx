@@ -60,6 +60,7 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
             queryClient.invalidateQueries({ queryKey: queryKeys.parties.list() });
             if (partyId) {
                 queryClient.invalidateQueries({ queryKey: queryKeys.parties.detail(partyId) });
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.leaderboard(partyId) });
             }
         });
 
@@ -68,6 +69,7 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
             if (partyId) {
                 queryClient.invalidateQueries({ queryKey: queryKeys.parties.detail(partyId) });
                 queryClient.invalidateQueries({ queryKey: queryKeys.parties.orders(partyId) });
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.leaderboard(partyId) });
             }
         });
 
@@ -84,6 +86,7 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
         connection.on('PartyOrderUpdated', (order: PartyOrder) => {
             if (order?.partyId) {
                 queryClient.invalidateQueries({ queryKey: queryKeys.parties.orders(order.partyId) });
+                queryClient.invalidateQueries({ queryKey: queryKeys.parties.leaderboard(order.partyId) });
             }
         });
 
@@ -91,6 +94,7 @@ export const LiveHubProvider: React.FC<{ children: React.ReactNode }> = ({ child
             queryClient.setQueryData(queryKeys.bac.me(), bacStatus);
             queryClient.invalidateQueries({ queryKey: queryKeys.gamification.monthlyBadges() });
             queryClient.invalidateQueries({ queryKey: queryKeys.gamification.passport() });
+            queryClient.invalidateQueries({ queryKey: ['parties', 'leaderboard'] });
         });
 
         connection.onreconnecting(() => {

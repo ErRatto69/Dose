@@ -129,7 +129,7 @@ export const Layout: React.FC = () => {
     const bacStyle = getBacIndicatorStyle(bacData?.safetyLevel, currentBac);
 
     return (
-        <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#09090b] text-zinc-100 flex">
+        <div className="min-h-[100dvh] w-full overflow-x-clip bg-[#09090b] text-zinc-100 flex">
             <a
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-red-600 focus:text-white focus:text-xs focus:font-bold"

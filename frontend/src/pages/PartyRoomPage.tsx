@@ -29,6 +29,7 @@ import { ConfirmDialogModal } from '@/components/common/ConfirmDialogModal';
 import { ModalShell } from '@/components/common/ModalShell';
 import { CreateDrinkModal } from '@/components/drink/CreateDrinkModal';
 import { DrinkThumbnail } from '@/components/drink/DrinkThumbnail';
+import { PartyLeaderboardSection } from '@/components/party/PartyLeaderboardSection';
 import { usePartyRealtimeRoom } from '@/components/realtime/liveHubContext';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
@@ -73,10 +74,26 @@ export const PartyRoomPage: React.FC = () => {
         enabled: !!partyId,
     });
 
+    const isActiveParty = party?.status === 'Active';
+    const hasParticipantAccess =
+        !!party && (party.myStatus === 'Joined' || party.myStatus === 'Invited');
+
     const { data: partyOrders = [] } = useQuery({
         queryKey: queryKeys.parties.orders(partyId ?? ''),
         queryFn: () => partiesApi.getOrders(partyId ?? ''),
-        enabled: !!partyId && party?.status === 'Active',
+        enabled: !!partyId && isActiveParty,
+    });
+
+    const {
+        data: partyLeaderboard,
+        isLoading: isLeaderboardLoading,
+        isError: isLeaderboardError,
+        refetch: refetchLeaderboard,
+    } = useQuery({
+        queryKey: queryKeys.parties.leaderboard(partyId ?? ''),
+        queryFn: () => partiesApi.getPartyLeaderboard(partyId ?? ''),
+        enabled: !!partyId && hasParticipantAccess,
+        refetchInterval: isActiveParty ? 30_000 : false,
     });
 
     const { data: orderCatalogPage } = useQuery({
@@ -499,6 +516,18 @@ export const PartyRoomPage: React.FC = () => {
                     )}
                 </section>
             )}
+
+            {/* Party Leaderboard */}
+            <PartyLeaderboardSection
+                data={partyLeaderboard}
+                partyStatus={party.status}
+                isLoading={isLeaderboardLoading}
+                isError={isLeaderboardError}
+                onRetry={() => {
+                    void refetchLeaderboard();
+                }}
+                currentUserId={currentUserId}
+            />
 
             {/* Tonight's Menu */}
             <section className="space-y-4">
@@ -972,48 +1001,6 @@ export const PartyRoomPage: React.FC = () => {
                 onConfirm={() => closeMutation.mutate()}
                 onCancel={() => setIsCloseConfirmOpen(false)}
             />
-
-            {/* Browse Catalog & Order at Bar Modal */}
-            <ModalShell
-                isOpen={isOrderCatalogOpen}
-                onClose={() => setIsOrderCatalogOpen(false)}
-                title="ORDER AT BAR"
-                subtitle="Choose a cocktail to send directly to the Party Bartender."
-                maxWidthClass="sm:max-w-lg"
-            >
-                <div className="p-5 space-y-4">
-                    <input
-                        type="text"
-                        value={orderSearch}
-                        onChange={(e) => setOrderSearch(e.target.value)}
-                        placeholder="Search cocktails..."
-                        className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#0c0c0f] border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500/60"
-                    />
-                    <div className="divide-y divide-white/[0.06] rounded-xl bg-[#0c0c0f] border border-white/[0.08] max-h-72 overflow-y-auto">
-                        {[...party.partyDrinks, ...(orderCatalogPage?.items ?? [])].map((d) => (
-                            <div
-                                key={d.id}
-                                className="px-4 py-3 flex items-center justify-between gap-3"
-                            >
-                                <div className="min-w-0">
-                                    <div className="text-sm font-bold text-white truncate">{d.name}</div>
-                                    <div className="text-[11px] text-zinc-400 tabular-nums">
-                                        {d.abvPercent.toFixed(1)}% ABV · {formatVolume(d.totalVolumeCl, preferredUnit)}
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    disabled={placeOrderMutation.isPending}
-                                    onClick={() => placeOrderMutation.mutate({ drinkId: d.id })}
-                                    className="min-h-[36px] px-3.5 rounded-full bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white shrink-0 dose-press"
-                                >
-                                    Order
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </ModalShell>
 
             <ConfirmDialogModal
                 isOpen={isLeaveConfirmOpen}
